@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+*.exe
+*.pkl
+*.joblib
+*.npy
+.venv/
+venv/
+env/
+resultados/
+modelos/
+modelos_respaldo/
+data_gis/
+*.log
+*.bak*
+.DS_Store
+Thumbs.db
+*.pdf
+# gráficos de paridad generados por entrenar_produccion.py
+paridad_*.png

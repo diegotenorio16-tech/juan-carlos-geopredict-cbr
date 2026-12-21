@@ -1,0 +1,16 @@
+# Python 3.11. Versiones con las que se probó la carga de datos (sin entrenar).
+numpy>=2.0
+pandas>=2.2
+scipy>=1.13
+scikit-learn>=1.5
+xgboost>=2.0
+statsmodels>=0.14
+matplotlib>=3.8
+joblib>=1.3
+openpyxl>=3.1
+# Solo para la interfaz de escritorio y el informe PDF / mapas:
+PyQt5>=5.15
+reportlab>=4.0
+geopandas>=1.0
+shapely>=2.0
+pyproj>=3.6
