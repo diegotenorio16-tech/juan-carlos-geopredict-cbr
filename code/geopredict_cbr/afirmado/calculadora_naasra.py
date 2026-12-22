@@ -30,6 +30,8 @@ Rango de validez segun el manual:
     - CBR > 6%  (si CBR < 6%, el manual indica estudio especifico de
       estabilizacion/reemplazo de subrasante; esta funcion lo advierte).
     - Hasta 300,000 EE en el periodo de diseno.
+    - Espesor de diseno: la formula se redondea siempre hacia arriba a multiplos
+      de 50 mm (150, 200, 250, ...), como en el Cuadro 11.1 del Manual.
     - Espesor minimo constructivo practico: 150 mm (el manual nunca reporta
       espesores menores en su tabla de referencia, aunque la formula pura
       de un valor inferior).
@@ -44,6 +46,7 @@ from dataclasses import dataclass
 
 
 ESPESOR_MINIMO_MM = 150.0
+PASO_REDONDEO_MM = 50.0  # CORRECCION 2026-12-22: redondeo constructivo hacia arriba
 ESPESOR_MAXIMO_REFERENCIA_MM = 350.0
 CBR_MINIMO_VALIDO = 6.0
 EE_MAXIMO_REFERENCIA = 300_000
@@ -119,8 +122,9 @@ def calcular_espesor_afirmado(cbr: float, ee: float) -> ResultadoNaasra:
 
     if cbr < CBR_MINIMO_VALIDO:
         advertencias.append(
-            f"CBR={cbr:.1f}% es menor a 6%: el manual (Cap. 11) indica que la "
-            "subrasante es pobre/inadecuada y requiere un estudio especifico de "
+            f"CBR={cbr:.1f}% es menor a 6%: corresponde a las categorias S0 "
+            "(subrasante inadecuada) o S1 (subrasante insuficiente) del Manual de "
+            "Carreteras (Suelos, Geologia, Geotecnia y Pavimentos) y requiere un estudio especifico de "
             "estabilizacion o reemplazo de suelos; la formula NAASRA no es "
             "directamente aplicable en este rango."
         )
@@ -147,7 +151,12 @@ def calcular_espesor_afirmado(cbr: float, ee: float) -> ResultadoNaasra:
             "adopta el minimo."
         )
     else:
-        espesor_diseno = espesor_formula
+        # CORRECCION 2026-12-22: espesor de diseno = formula redondeada SIEMPRE hacia
+        # arriba a multiplo de 50 mm (criterio constructivo; Cuadro 11.1 del Manual,
+        # p. 139 impresa, p. 148 del PDF). La formula no cambia; round(...,6) evita saltos por error de coma flotante.
+        espesor_diseno = max(
+            ESPESOR_MINIMO_MM,
+            math.ceil(round(espesor_formula, 6) / PASO_REDONDEO_MM) * PASO_REDONDEO_MM)
 
     if espesor_diseno > ESPESOR_MAXIMO_REFERENCIA_MM:
         advertencias.append(

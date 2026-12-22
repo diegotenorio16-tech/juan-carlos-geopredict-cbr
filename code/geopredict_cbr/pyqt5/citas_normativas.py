@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 citas_normativas.py -- Citas MTC / ASTM / AASHTO de los 4 ensayos del
-Predictor CBR UNSCH.
+Predictor CBR (GeoPredict CBR).
 
 Cada cita fue verificada  contra el PDF real del ensayo en
 MANUALES GUIAS/*.pdf. Donde el

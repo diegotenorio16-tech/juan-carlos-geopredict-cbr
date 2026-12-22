@@ -64,10 +64,9 @@ def cu_cc_de_curva(pasa: dict) -> dict:
 
 
 # Mapeo fila (hoja "GRA") -> tamiz, verificado  contra la
-# plantilla de Excel del proyecto (no incluida): MODELO_
-# PREDICCION_CBR\1.ENSAYO  DE (GRANULOMETRIA) Y LIMITES DE CONSISTENCIA.xlsx
-# (hojas "GRA" y "LIMITES"). Es un importador de ESA plantilla especifica,
-# no un parser generico de cualquier Excel.
+# plantilla de Excel del proyecto (no incluida; hojas "GRA" y "LIMITES").
+# Es un importador de ESA plantilla especifica, no un parser generico
+# de cualquier Excel.
 _FILA_TAMIZ_PLANTILLA = {
     "2\"": 16, "1 1/2\"": 17, "1\"": 18, "3/4\"": 19,
     "3/8\"": 21, "N4": 23, "N10": 25, "N40": 29, "N200": 34,

@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Intervalos de prediccion por registro (no solo IC95% del R2 agregado),
-via regresion cuantilica con Gradient Boosting (mismos hiperparametros del
-modelo oficial, loss='quantile'), bajo el mismo esquema LOGO-CV sin fuga.
+via regresion cuantilica con Gradient Boosting (loss='quantile'; hiperparametros
+PARAMS_OFICIALES de common.py, que NO son los del modelo puntual del software), bajo
+el mismo esquema LOGO-CV sin fuga. La aplicacion de escritorio no muestra intervalos.
 
 Brecha identificada en el gap-analysis contra la literatura (Diaz & Spagnoli
 2024, Buildings, NGBoost para CBR sumergido, y 4 papers mas): reportar una
@@ -10,7 +11,7 @@ global. No requiere datos nuevos ni libreria nueva (sklearn ya soporta
 loss='quantile').
 
 Se entrenan 3 modelos cuantilicos (q=0.025, 0.5, 0.975) con los MISMOS
-hiperparametros del GB oficial (PARAMS_OFICIALES), cambiando solo la loss.
+hiperparametros PARAMS_OFICIALES de common.py, cambiando solo la loss.
 Se evalua bajo LOGO-CV (cada expediente predicho por un modelo que nunca lo
 vio) y se mide la COBERTURA EMPIRICA: que fraccion del CBR real cae dentro
 del intervalo [q2.5, q97.5] predicho para esa fila. Una cobertura cercana a

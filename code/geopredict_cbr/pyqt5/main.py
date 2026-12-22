@@ -19,7 +19,7 @@ para no duplicar codigo entre las dos interfaces).
 
 Estilo: paleta azul marino con acento cobre y tipografia 'Cambria'.
 
-Resultado PRINCIPAL mostrado siempre: modelo nacional (GB por defecto) o modelo regional
+Resultado PRINCIPAL mostrado siempre: modelo nacional (Random Forest por defecto) o modelo regional
 (el que indique metadata_modelos.json). Las metricas de validacion que se muestran son las del
 modelo cargado; "n.d." si no hay metadatos.
   - Verificacion cruzada AUTOMATICA: en cada prediccion nacional se corre tambien el MLP(64,32)
@@ -87,7 +87,7 @@ APP_TITLE = "GeoPredict CBR"
 # "if ruta_img.exists()" de cada punto de uso).
 ASSETS_DIR = Path(getattr(sys, "_MEIPASS", _DIR)) / "assets"
 OUTPUT_DIR = _DIR / "output"
-UMBRAL_CRUCE_MLP = 10.0   # CBR_GB < este umbral -> se muestra verificacion MLP
+UMBRAL_CRUCE_MLP = 10.0   # CBR del modelo principal < este umbral -> se muestra verificacion MLP
 
 # ============================================================================
 # ESTILO -- paleta propia AZUL MARINO / COBRE (reemplaza a la grafito/ambar
@@ -927,7 +927,7 @@ class Etapa2Suelo(QWidget):
 
 
 # ============================================================================
-# ETAPA 4 -- PREDICCIÓN (GB principal + verificación cruzada MLP automática
+# ETAPA 4 -- PREDICCIÓN (modelo principal, RF por defecto, + verificación cruzada MLP automática
 # + capas de alerta opcionales colapsables)
 # ============================================================================
 class CajaResultado(QFrame):
@@ -979,7 +979,8 @@ class PanelColapsable(QWidget):
 
 def construir_tabla_requisitos(info: dict, cbr_eval: float | None,
                                 ll: float | None, ip: float | None,
-                                altitud: float | None) -> QGroupBox:
+                                altitud: float | None,
+                                tipo_proyecto: str | None = None) -> QGroupBox:
     """Construye el cuadro de una tabla de requisitos (sub-base/base/
     afirmado): 5 columnas (Ensayo, Norma, Req. <3000msnm, Req.
     ≥3000msnm, Estado). Estado se calcula SOLO para Limite Liquido,
@@ -988,7 +989,7 @@ def construir_tabla_requisitos(info: dict, cbr_eval: float | None,
     verificado" en vez de asumir que cumple. La columna de altitud
     que SI aplica al proyecto se resalta -- la que no aplica queda
     atenuada. Funcion compartida por Etapa4Prediccion (CBR de la
-    Etapa 4) y Etapa8Dosificacion (CBR de la cantera/mezcla)."""
+    Etapa 3) y Etapa8Dosificacion (clase de la Etapa 7; CBR de la cantera/mezcla)."""
     zona_alta = altitud is not None and altitud >= 3000
     gb = QGroupBox(info["titulo"])
     v = QVBoxLayout()
@@ -1022,10 +1023,9 @@ def construir_tabla_requisitos(info: dict, cbr_eval: float | None,
             estado_txt = f"IP={ip:g}% {'✓' if ok else '✗'}"
             estado_color = "#8fe0a0" if ok else "#f8a9a5"
         elif ensayo.startswith("CBR") and cbr_eval is not None:
-            import re
-            nums = re.findall(r"(\d+)% m[ií]n", req_aplicable)
-            if nums:
-                lim = float(nums[0])
+            # CORRECCION 2026-12-22 (2): 30 % rigido/adoquin, 40 % flexible
+            lim = cbr_core.umbral_cbr_minimo_requisito(req_aplicable, tipo_proyecto)
+            if lim is not None:
                 ok = cbr_eval >= lim
                 estado_txt = f"CBR={cbr_eval:.1f}% {'✓' if ok else '✗'}"
                 estado_color = "#8fe0a0" if ok else "#f8a9a5"
@@ -1220,7 +1220,7 @@ class Etapa4Prediccion(QWidget):
         tipo_proyecto = self.estado.tipo_proyecto
         for info in _tablas_requisitos_por_tipo_proyecto(tipo_proyecto):
             self.v_tablas_requisitos.addWidget(
-                construir_tabla_requisitos(info, cbr_100, ll, ip, altitud))
+                construir_tabla_requisitos(info, cbr_100, ll, ip, altitud, tipo_proyecto))
 
     def _predecir(self):
         e = self.estado
@@ -1341,7 +1341,7 @@ class Etapa4Prediccion(QWidget):
                 f"{resultado['mlp']:.1f} %  (± {cbr_core.fmt(cbr_core.MAE_MLP, '.2f')} pts)",
                 f"Categoría MTC (MLP): <b>{cat_mlp}</b> · "
                 f"R² LOGO-CV = {cbr_core.fmt(cbr_core.R2_MLP)}. Se muestra automáticamente porque "
-                f"GB predijo CBR menor a {UMBRAL_CRUCE_MLP:.0f}% (zona de riesgo).",
+                f"{cbr_core.nombre_modelo_principal()} predijo CBR menor a {UMBRAL_CRUCE_MLP:.0f}% (zona de riesgo).",
                 color_mlp)
             tipo_s = cbr_core.es_s0_o_s1(cat_mlp)
             if tipo_s:
@@ -1410,9 +1410,8 @@ class Etapa5Limitaciones(QWidget):
         col_res.addWidget(lbl_res_titulo)
 
         lbl_metricas = QLabel(
-            ("GB oficial (GradientBoostingRegressor)\n" if cbr_core.TIPO_MODELO_PRINCIPAL == "GB"
-             else "XGBoost oficial (XGBRegressor)\n")
-            + f"LOGO-CV, N = {cbr_core.N_NACIONAL_GB}\n"
+            f"{cbr_core.nombre_modelo_principal(con_clase=True)} oficial\n"
+            f"LOGO-CV, N = {cbr_core.N_NACIONAL_GB}\n"
             f"R² = {cbr_core.fmt(cbr_core.R2_NACIONAL_GB)}\n"
             f"RMSE = {cbr_core.fmt(cbr_core.RMSE_NACIONAL_GB, '.2f')} %\n"
             f"MAE = {cbr_core.fmt(cbr_core.MAE_NACIONAL_GB, '.2f')} %")
@@ -1540,16 +1539,26 @@ class Etapa6Reporte(QWidget):
             capa_objetivo_pdf = "subbase"
         else:
             capa_objetivo_pdf = "ambas"
+        # CORRECCION 2026-12-22 (6): igual que la pantalla (Etapa 3,
+        # _actualizar_requisitos_cantera), la aptitud de capas y las tablas de
+        # requisitos de cantera solo se imprimen si el proposito es "Material
+        # de cantera" y hay CBR@100 % (modelo nacional). Con proposito
+        # subrasante, no.
+        _es_cantera_pdf = (e.proposito.startswith("Material de cantera")
+                           and "cbr_100" in pr)
         contexto["exploracion"] = {
-            "aptitud_capas": cbr_core.aptitud_capas_por_cbr(
+            "aptitud_capas": (cbr_core.aptitud_capas_por_cbr(
                 cbr_para_aptitud, e.tipo_proyecto, e.suelo.get("IP"), e.suelo.get("LL"),
-                altitud, capa_objetivo=capa_objetivo_pdf if capa_objetivo_pdf != "afirmado" else "subbase"),
+                altitud, capa_objetivo=capa_objetivo_pdf if capa_objetivo_pdf != "afirmado" else "subbase")
+                if _es_cantera_pdf else []),
             "cbr_usado_aptitud": cbr_para_aptitud,
             "tipo_proyecto": e.tipo_proyecto,
             "huso_letra": "A" if (altitud or 0) >= 3000 else "B",
             "altitud": altitud,
         }
-        if capa_objetivo_pdf == "afirmado":
+        if not _es_cantera_pdf:
+            contexto["requisitos_calidad_tablas"] = []
+        elif capa_objetivo_pdf == "afirmado":
             contexto["requisitos_calidad_tablas"] = [cbr_core.REQUISITOS_CALIDAD_AFIRMADO]
         elif capa_objetivo_pdf == "subbase":
             contexto["requisitos_calidad_tablas"] = [cbr_core.REQUISITOS_CALIDAD_SUBBASE]
@@ -1576,7 +1585,7 @@ class Etapa6Reporte(QWidget):
         texto_preview = (
             f"GEOPREDICT CBR\n\nProyecto: {e.proyecto.get('nombre')}\n"
             f"Alcance: {e.alcance_nombre}\n\n"
-            f"CBR principal (GB): {pr.get('gb', 0):.1f} % -- Categoría: {pr.get('categoria')}\n"
+            f"CBR principal ({cbr_core.nombre_modelo_principal()}): {pr.get('gb', 0):.1f} % -- Categoría: {pr.get('categoria')}\n"
         )
         if pr.get("mlp") is not None:
             texto_preview += f"CBR verificación cruzada (MLP): {pr['mlp']:.1f} %\n"
@@ -2111,7 +2120,7 @@ class Etapa8Dosificacion(QWidget):
     def _mostrar_tablas_requisitos(self, contenedor: QVBoxLayout, cbr, ll, ip):
         """Limpia y repuebla `contenedor` con las tablas de requisitos de
         calidad (Sub-base/Base/Afirmado, Ensayo/Norma/Estado) que ya se
-        usan en la Etapa 4 y en el PDF -- aqui evaluadas con el CBR/LL/IP
+        usan en la Etapa 3 y en el PDF -- aqui evaluadas con el CBR/LL/IP
         de ESTA cantera o mezcla, filtradas segun el tipo de proyecto
         elegido en la Etapa 1 (rígido/flexible/adoquinado/afirmado)."""
         while contenedor.count():
@@ -2123,7 +2132,7 @@ class Etapa8Dosificacion(QWidget):
         altitud = self.estado.proyecto.get("altitud")
         tipo_proyecto = self.estado.tipo_proyecto
         for info in _tablas_requisitos_por_tipo_proyecto(tipo_proyecto):
-            contenedor.addWidget(construir_tabla_requisitos(info, cbr, ll, ip, altitud))
+            contenedor.addWidget(construir_tabla_requisitos(info, cbr, ll, ip, altitud, tipo_proyecto))
 
     def _verificar_paso1(self):
         try:
@@ -2269,7 +2278,7 @@ class Encabezado(QWidget):
         titulo = TituloDegradado("GEOPREDICT CBR", 20)
         col.addWidget(titulo)
         subt = QLabel("Estimación de CBR al 95% y al 100% de la MDS mediante "
-                       "modelos de aprendizaje automático -- Universidad Nacional San Cristóbal de Huamanga")
+                       "modelos de aprendizaje automático · GECOTRAN")
         subt.setStyleSheet("color:#8b96ab;")
         col.addWidget(subt)
         lay.addLayout(col)

@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """Optimizacion de hiperparametros con PSO, GA, GWO y GridSearch (mismas implementaciones que en el proyecto
-de socavacion), para Gradient Boosting (GB) y XGBoost (XGB) sobre la base indicada.
+de socavacion), para Random Forest (RF, modelo titular del software), Gradient Boosting (GB) y XGBoost (XGB) sobre la base indicada.
 
 Aptitud: R2 de GroupKFold(5) por EXPEDIENTE (nunca KFold aleatorio: evita que el optimizador aproveche
 ensayos del mismo proyecto). Reporte: LOGO por expediente con los mejores hiperparametros + IC95 bootstrap.
-Uso: python optimizadores_pso_ga_gwo.py <GB|XGB> <PSO|GA|GWO|GridSearch> <semilla>"""
+Uso: python optimizadores_pso_ga_gwo.py <RF|GB|XGB> <PSO|GA|GWO|GridSearch> <semilla>"""
 import itertools
 import json
 import os
@@ -12,15 +12,19 @@ import sys
 import time
 import numpy as np
 from sklearn.metrics import r2_score
-from common import cargar, gb, xgb, logo, metricas, bootstrap_r2, grupos_kfold, TARGET
+from common import cargar, gb, rf, xgb, logo, metricas, bootstrap_r2, grupos_kfold, TARGET
 
 ESPACIO = {
+    # Espacio del protocolo igual (22-dic-2026). max_features pegado al piso 0,3 en 31 de 50 corridas: el optimo puede estar por debajo.
+    "RF": [("n_estimators", 100, 500, int), ("max_depth", 4, 30, int), ("min_samples_leaf", 1, 20, int),
+           ("max_features", 0.3, 1.0, float)],
     "GB": [("n_estimators", 100, 800, int), ("max_depth", 2, 6, int), ("learning_rate", 0.005, 0.1, float),
            ("subsample", 0.5, 1.0, float), ("min_samples_leaf", 1, 30, int), ("max_features", 0.4, 1.0, float)],
     "XGB": [("n_estimators", 100, 800, int), ("max_depth", 2, 8, int), ("learning_rate", 0.005, 0.2, float),
             ("subsample", 0.5, 1.0, float), ("colsample_bytree", 0.4, 1.0, float), ("min_child_weight", 1, 30, int)],
 }
 GRID = {
+    "RF": {"n_estimators": [150, 300], "max_depth": [8, 16, 30], "min_samples_leaf": [1, 5, 10], "max_features": [0.3, 0.6, 1.0]},
     "GB": {"n_estimators": [300, 600], "max_depth": [2, 3, 4, 5], "learning_rate": [0.01, 0.03, 0.05],
            "subsample": [0.7, 0.9], "min_samples_leaf": [1, 10], "max_features": [0.6, 0.9]},
     "XGB": {"n_estimators": [300, 600], "max_depth": [2, 3, 4, 6], "learning_rate": [0.01, 0.03, 0.05],
@@ -85,7 +89,7 @@ if __name__ == "__main__":
     df, feats, _ = cargar()
     X, y = df[feats].values, df[TARGET].values
     folds = grupos_kfold(df, 5, seed=1)
-    maker = gb if modelo == "GB" else xgb
+    maker = {"RF": rf, "GB": gb, "XGB": xgb}[modelo]
     cache = {}
 
     def fit_params(p):

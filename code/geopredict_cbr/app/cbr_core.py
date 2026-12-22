@@ -13,7 +13,7 @@ metricas del modelo cargado, leidas de modelos/metadata_modelos.json (bloque 'me
 y "n.d." si ese archivo no existe. Con el ejemplo sintetico del repositorio las metricas que se
 calculan carecen de significado y no reproducen las del articulo.
 Prediccion nacional: el modelo principal es el de tipo indicado en metadata_modelos.json
-(por defecto GB); el MLP(64,32) se calcula como verificacion cruzada y se muestra cuando el
+(por defecto RF, Random Forest); el MLP(64,32) se calcula como verificacion cruzada y se muestra cuando el
 CBR estimado cae en la zona de riesgo (S0/S1/S2). Las capas de alerta (costo-sensible, HBM)
 son opcionales.
 """
@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import warnings
 from pathlib import Path
 
 import joblib
@@ -87,7 +88,9 @@ RECALL_S1_MLP = None
 PRECISION_S0_MLP = None
 PRECISION_S1_MLP = None
 
-# --- Modelo principal nacional (GB u otro segun metadata_modelos.json) ---
+# --- Modelo principal nacional (RF por defecto; GB o XGB segun metadata_modelos.json) ---
+# Nota: desde el cambio a Random Forest (22-dic-2026) se CONSERVAN los nombres internos *_GB, 'gb_*' y 'gb' (claves,
+# archivos .pkl y campos del JSON) para no tocar el esquema; designan «el modelo principal», sea cual sea su tipo.
 MAE_NACIONAL_GB = None
 R2_NACIONAL_GB = None
 
@@ -109,7 +112,7 @@ def fmt(valor, spec=".3f", nd="n.d."):
     return nd if valor is None else format(valor, spec)
 
 
-TIPO_MODELO_PRINCIPAL = "GB"
+TIPO_MODELO_PRINCIPAL = "RF"
 try:
     with open(MODELOS_DIR / "metadata_modelos.json", encoding="utf-8") as _f:
         _mv = json.load(_f).get("metricas_validacion")
@@ -126,7 +129,7 @@ try:
         R2_KFOLD_ALEATORIO = round(_mv["kfold_aleatorio_R2"], 3)
         R2_SELECCION_CIRCULAR = round(_mv["seleccion_circular"]["R2"], 3)
     with open(MODELOS_DIR / "metadata_modelos.json", encoding="utf-8") as _f:
-        TIPO_MODELO_PRINCIPAL = json.load(_f).get("tipo_modelo", "GB")
+        TIPO_MODELO_PRINCIPAL = json.load(_f).get("tipo_modelo", "RF")
 except (OSError, KeyError, ValueError):
     pass
 
@@ -138,7 +141,7 @@ TEXTO_LIMITACION_OBLIGATORIO = (
 )
 
 TEXTO_RESTRICCION_S0_S1 = (
-    "⚠️ Esta predicción cae en categoría {categoria} (subrasante pobre/"
+    "⚠️ Esta predicción cae en categoría {categoria} (subrasante insuficiente/"
     "inadecuada). El modelo MLP (64,32) tiene precisión limitada en este "
     f"rango (S0: {fmt(PRECISION_S0_MLP, '.1%')} de precisión, S1: {fmt(PRECISION_S1_MLP, '.1%')} de precisión, "
     "según la validación por expediente del modelo). "
@@ -176,12 +179,37 @@ def cargar_modelo(ruta: Path):
     return joblib.load(ruta)
 
 
+_CLASE_POR_TIPO = {"RF": "RandomForestRegressor", "GB": "GradientBoostingRegressor", "XGB": "XGBRegressor"}
+_NOMBRE_POR_TIPO = {"RF": "Random Forest", "GB": "Gradient Boosting", "XGB": "XGBoost"}
+
+
+def nombre_modelo_principal(con_clase: bool = False) -> str:
+    """Rotulo del modelo principal segun el tipo cargado. Con con_clase=True agrega la clase de scikit-learn."""
+    t = TIPO_MODELO_PRINCIPAL
+    nombre = _NOMBRE_POR_TIPO.get(t, str(t))
+    return f"{nombre} ({_CLASE_POR_TIPO[t]})" if (con_clase and t in _CLASE_POR_TIPO) else nombre
+
+
+def _verificar_tipo(modelo) -> None:
+    """Evita rotular con un tipo que no es: si la clase del modelo cargado no corresponde al
+    'tipo_modelo' del metadato, el rotulo se toma de la clase real y se avisa."""
+    global TIPO_MODELO_PRINCIPAL
+    real = type(modelo).__name__
+    if real != _CLASE_POR_TIPO.get(TIPO_MODELO_PRINCIPAL):
+        tipo_real = next((t for t, c in _CLASE_POR_TIPO.items() if c == real), real)
+        warnings.warn(f"El metadato indica tipo_modelo={TIPO_MODELO_PRINCIPAL!r} pero el modelo cargado es {real}; "
+                      f"se rotula como {tipo_real}.")
+        TIPO_MODELO_PRINCIPAL = tipo_real
+
+
 def cargar_recursos_nacionales() -> dict:
     meta100 = cargar_json_opcional(MODELOS_DIR / "metadata_cbr100.json")
     pkl100 = MODELOS_DIR / "modelo_cbr100.pkl"
+    modelo_principal = cargar_modelo(MODELOS_DIR / "modelo_oficial_gb.pkl")   # nombre de archivo conservado (ver nota arriba)
+    _verificar_tipo(modelo_principal)
     return {
         "metadata": cargar_json(MODELOS_DIR / "metadata_modelos.json"),
-        "gb_oficial": cargar_modelo(MODELOS_DIR / "modelo_oficial_gb.pkl"),
+        "gb_oficial": modelo_principal,
         "gb_costosensible": cargar_modelo(MODELOS_DIR / "modelo_costosensible_gb.pkl"),
         "hbm": cargar_modelo(MODELOS_DIR / "modelo_hbm.pkl"),
         "mlp": cargar_modelo(MODELOS_DIR / "modelo_mlp.pkl"),
@@ -401,7 +429,7 @@ def texto_accion_categoria(cbr: float, tipo_proyecto: str | None = None) -> str:
     - El umbral CBR>=40% para apto-como-subbase viene de la Tabla 402-02 del
       EG-2013 (requisito "CBR (1) ... 40% min.", tabla distinta del Cuadro
       12.4) -- verificado . Exige ademas granulometria (Tabla
-      403-01), abrasion, limites de Atterberg, etc. (Etapa 8, Dosificacion).
+      403-01), abrasion, limites de Atterberg, etc. (Etapa 7, Dosificacion).
     """
     idx = indice_categoria_mtc(cbr)
     if idx <= 1:
@@ -417,6 +445,10 @@ def texto_accion_categoria(cbr: float, tipo_proyecto: str | None = None) -> str:
             "cimentación, estabilización química de suelos, estabilización con "
             "geosintéticos, elevación de la rasante, cambiar el trazo vial, eligiéndose "
             "la mas conveniente técnica y económica.\"\n\n"
+            "Además, el Capítulo 9 (Estabilización de suelos), numeral 9.1 Criterios "
+            "geotécnicos (Manual de Carreteras, RD N° 10-2014-MTC/14, pág. 92), indica que "
+            "los suelos con CBR menor de 6% serán materia de un Estudio Especial para la "
+            "estabilización, mejoramiento o reemplazo.\n\n"
             "Alternativas típicas de estabilización química: cemento, emulsiones "
             "asfálticas, cal, cloruro de sodio/calcio/magnesio (EG-2013 Sección 9). "
             "Alternativa práctica adicional, documentada a partir de experiencia de "
@@ -447,6 +479,22 @@ def texto_accion_categoria(cbr: float, tipo_proyecto: str | None = None) -> str:
         "Subrasante aceptable para el diseño directo del pavimento según su categoría "
         "(ver cuadro). No se evalúa aquí su aptitud como material de sub-base/base "
         "(requiere CBR ≥ 40% y otros criterios -- ver Etapa 7).")
+
+
+def umbral_cbr_minimo_requisito(texto_requisito: str,
+                                tipo_proyecto: str | None = None) -> float | None:
+    """CORRECCION 2026-12-22 (2). Extrae el CBR minimo de un texto de la tabla
+    de requisitos. Para un rango "30-40% min.*" (sub-base, CE.010 Tabla 5)
+    devuelve 30 si el proyecto es Pavimento Rigido o Adoquinado y 40 en los
+    demas casos (flexible, o sin tipo), igual que aptitud_capas_por_cbr.
+    Antes la tabla usaba re.findall(r"(\d+)% m[ií]n")[0], que sobre
+    "30-40% min.*" devolvia siempre 40."""
+    m = re.search(r"(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*% m[ií]n", texto_requisito)
+    if m:
+        lo, hi = float(m.group(1)), float(m.group(2))
+        return lo if tipo_proyecto in ("Pavimento Rígido", "Adoquinado") else hi
+    m = re.search(r"(\d+(?:\.\d+)?)\s*% m[ií]n", texto_requisito)
+    return float(m.group(1)) if m else None
 
 
 TIPOS_PROYECTO_URBANO = [
@@ -503,7 +551,7 @@ def aptitud_capas_por_cbr(cbr: float, tipo_proyecto: str = "Pavimento Flexible",
 
     IMPORTANTE: el CBR es NECESARIO pero no SUFICIENTE. Cada capa exige
     ademas granulometria, limites de Atterberg, abrasion Los Angeles, etc.
-    (ver Etapa 8, Dosificacion, para sub-base/base; la granulometria de
+    (ver Etapa 7, Dosificacion, para sub-base/base; la granulometria de
     afirmado -- Cuadro 11.2 -- aun no esta implementada como verificador
     automatico en el software, se menciona el umbral de CBR unicamente).
 
@@ -511,7 +559,7 @@ def aptitud_capas_por_cbr(cbr: float, tipo_proyecto: str = "Pavimento Flexible",
     tiene sub-base Y base como capas separadas, pero un pavimento RIGIDO
     (losa de concreto) generalmente NO lleva una capa de base granular
     aparte -- apoya directo sobre sub-base. Por eso no deben mostrarse ni
-    evaluarse juntas por defecto: el llamador (Etapa 8) elige que capa
+    evaluarse juntas por defecto: el llamador (Etapa 7) elige que capa
     esta evaluando. Si se pide "base" con tipo_proyecto="Pavimento
     Rígido", se agrega una nota de advertencia en vez de ocultarlo
     silenciosamente (no se asume aptitud ni se inventa una capa que la
@@ -918,8 +966,8 @@ REQUISITOS_CALIDAD_BASE = {
               "de arena y sales solubles); índice de durabilidad según MTC E 214.",
     "filas": [
         ("Abrasión Los Ángeles", "EG-2013 Tabla 403-03", "40% máx.", "40% máx."),
-        ("CBR (segunda/tercera clase, bajo tránsito, ≤10×10⁶ EE)", "MTC E132 / Cuadro 10.2", "80% mín.", "80% mín."),
-        ("CBR (primera clase, duales/multicarril, autopistas, >10×10⁶ EE)", "MTC E132 / Cuadro 10.2", "100% mín.", "100% mín."),
+        ("CBR (segunda/tercera clase, bajo tránsito, <10⁶ EE)", "MTC E132 / Cuadro 10.2", "80% mín.", "80% mín."),
+        ("CBR (primera clase, duales/multicarril, autopistas, ≥10⁶ EE)", "MTC E132 / Cuadro 10.2", "100% mín.", "100% mín."),
         ("Índice de Plasticidad", "NTP 339.129:1999", "4% máx.", "2% máx."),
         ("Equivalente de Arena", "NTP 339.146:2000", "35% mín.", "45% mín."),
         ("Sales Solubles Totales", "NTP 339.152:2002", "0.5% máx.", "0.5% máx."),

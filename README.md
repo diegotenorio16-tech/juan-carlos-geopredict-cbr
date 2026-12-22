@@ -1,94 +1,110 @@
-# GeoPredict CBR: software (ES / EN)
+# GeoPredict CBR: software de prediseño de CBR de subrasante
 
-## English
+Software de acompañamiento del manuscrito sobre la predicción del CBR de subrasante a partir de propiedades índice y de compactación con aprendizaje automático y validación agrupada por proyecto, en preparación para *Geotechnics* (MDPI); aún no enviado, sin DOI. Autores: ver `CITATION.cff`. Trabajo de GECOTRAN, grupo de investigación. El software es de los autores y se publica con licencia MIT (solo el código).
 
-**What it is.** Companion software of the manuscript *"Subgrade CBR prediction from index and compaction properties with machine learning and grouped validation over 262 Peruvian technical dossiers"* (manuscript in preparation for *Geotechnics*, MDPI; not yet submitted, no DOI). It contains the desktop application (PyQt5), the prediction core `cbr_core`, the gravel-road thickness (NAASRA) and mix-proportioning calculators, and the analysis scripts (leave-one-project-out validation, optimizers, algorithm comparison, prediction intervals). GECOTRAN research group, School of Civil Engineering, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Peru.
+> **Alcance.** El CBR que entrega el programa es una **estimación de prediseño**. **No reemplaza el ensayo de CBR de laboratorio** (MTC E 132 / ASTM D1883).
 
-> **Scope.** The CBR returned by the software is a **pre-design estimate** and **does not replace the laboratory CBR test**, especially for very low CBR soils (class S0, CBR < 3 %), where the model has no demonstrated performance.
+## Qué hace
 
-### What is NOT included
-- **Data.** The test results come from technical dossiers and theses by third parties, whose traceability (entity, nomenclature, CUI) is being completed. They are not redistributed. The full database is available on reasonable request, subject to the terms of the sources.
-- **Trained models** (`.pkl`, `.joblib`) and model metadata: train them with `code/analysis/entrenar_produccion.py` (below). The weights of the article's model are available on reasonable request.
-- Executables, PDF reports, or supporting maps.
+- Estima el CBR al 95 % de la máxima densidad seca (MDS) a partir de seis datos de laboratorio (grava, finos, límite líquido, índice plástico, óptimo contenido de humedad y MDS), el índice de grupo AASHTO, el SUCS y la región.
+- Clasifica la subrasante en las categorías S0 a S5 del Manual de Carreteras (RD 10-2014-MTC/14) y muestra el texto normativo que corresponde a la categoría.
+- Calcula el número de calicatas y ensayos de CBR a partir del IMDA (tabla de elaboración propia a partir de normas del MTC).
+- Verifica la aptitud de una cantera o mezcla como sub-base o base solo por CBR, límite líquido, índice plástico y altitud.
+- Calcula el espesor de afirmado por el método NAASRA (con redondeo hacia arriba a múltiplos de 50 mm, mínimo 150 mm) y dosifica mezclas de materiales contra el huso granulométrico.
+- Genera un informe en PDF desde la interfaz de escritorio (PyQt5).
+- Incluye un segundo modelo, de CBR al 100 % de la MDS, y modelos regionales; ambos con validación limitada (ver abajo).
 
-The only data file is `data/ejemplo_sintetico_cbr.csv`: a **synthetic example that does not correspond to any dossier**, produced by `code/analysis/generar_ejemplo_sintetico.py`. It lets the software start and be tested. **It does not reproduce the article's figures** (e.g., R² = 0.568 under project-grouped validation); those are obtained with the full database, available on request. Any R² computed on the synthetic example is meaningless.
+## Qué NO hace
 
-### Install
-Python 3.11 (CPU is enough): `pip install -r requirements.txt`
+- **No diseña espesores de sub-base ni de base.** Solo verifica aptitud. El único espesor que calcula es el de afirmado (NAASRA).
+- **No implementa el método de Rothfuchs** ni otro método de áreas balanceadas; la dosificación es combinación lineal con búsqueda exhaustiva.
+- **No entrega intervalos de predicción.** El valor es puntual. El script `code/analysis/intervalos_prediccion.py` es un análisis aparte: usa regresión cuantílica con Gradient Boosting, que no es el modelo puntual (Random Forest), de modo que su cobertura describe otro modelo.
+- **Las coordenadas no entran al modelo.** El mapa y la litología (INGEMMET) son informativos; el modelo usa las seis variables, el índice de grupo, el SUCS agrupado y la región.
+- **No detecta suelos de CBR muy bajo (S0).** Ver cifras.
+- **El CBR predicho no reemplaza el ensayo.** Tampoco verifica abrasión, equivalente de arena, sales ni durabilidad.
+- El CBR al 100 % se entrenó solo con calicatas de subrasante (101 proyectos, 1460 ensayos): su aplicación a material de cantera está fuera del dominio de entrenamiento y es orientativa.
 
-### Run the example
-```bash
-cd code/analysis
-python -c "from common import cargar; df, feats, gi = cargar(); print(df.shape, df.GrupoLOGO.nunique(), len(feats))"
-python regresion_lineal_baseline.py                      # quick linear baseline, leave-one-project-out
-mkdir run && cd run                                      # train demo models into code/geopredict_cbr/modelos (git-ignored)
-GEOPREDICT_SOFTWARE_DIR=../../geopredict_cbr PYTHONPATH=.. python ../entrenar_produccion.py 4
-cd ../../geopredict_cbr/pyqt5 && python main.py          # open the GUI
+## Cifras medidas (modelo de los autores)
+
+El modelo que usa el software es un **Random Forest** (`RandomForestRegressor`, scikit-learn): 241 árboles, profundidad máxima 16, mínimo de 5 ensayos por hoja y 30 % de las variables por división, con un solo hilo guardado en el modelo. Son valores agregados de las corridas del protocolo de comparación; la combinación agregada no se evaluó como tal.
+
+El modelo se entrena con la base del artículo (2370 ensayos, 249 proyectos). Cifras con validación dejando fuera un proyecto completo por vez (LOGO, 249 pliegues), medidas el 22-dic-2026 con ese modelo (origen: `validacion/validacion_RF.json` y `validacion/aciertos_por_categoria_95.csv`, del entrenamiento del 22-dic-2026). Los hiperparámetros se eligieron con todas las corridas del protocolo de comparación, de modo que esta validación **no es anidada** y puede ser algo optimista:
+
+| Medida | Valor |
+|---|---|
+| Base de entrenamiento (ensayos y proyectos) | 2370 ensayos, 249 proyectos (la del artículo) |
+| R² | 0,559 (IC 95 % por expediente: 0,447 a 0,631) |
+| MAE | 6,76 puntos de CBR (RMSE 9,65) |
+| Ensayos con CBR < 3 % (S0) predichos con CBR < 3 % | 0 de 44 |
+| Ensayos con CBR < 6 % (S0 + S1) predichos con CBR ≥ 6 % | 264 de 346 |
+| Ensayos S1 asignados a S1 | 61 de 302 |
+| Acierto de categoría S0 a S5 | 46,1 % (1093 de 2370); 90,3 % a lo sumo una categoría de diferencia |
+
+**Base de entrenamiento:** el modelo titular se entrena con la base del artículo (2370 ensayos, 249 proyectos), decisión de los autores del 22-dic-2026; se indica con la variable de entorno `GEOPREDICT_BASE_CSV`. El modelo se entrenó con ella el 22-dic-2026 y las cifras de la tabla son de ese modelo. El programa anterior (Gradient Boosting) se entrenó con una base de 2383 ensayos; sus cifras no se reproducen aquí porque corresponden a otro modelo, otra base y otro esquema de validación.
+
+Estas cifras saldrán de la base completa, que no se publica; con el ejemplo sintético no se reproducen y cualquier R² calculado sobre él carece de significado. Con Random Forest ningún ensayo de CBR < 3 % se predijo por debajo de 3 % (0 de 44), de modo que el aviso «sin desempeño demostrado por debajo de 3 %» se mantiene.
+
+## Filas de procedencia dudosa (declaradas)
+
+- **40 filas de resúmenes de calicatas antiguos.** La base de entrenamiento incluye 40 filas que provienen de resúmenes de calicatas de laboratorio de versiones antiguas de la base y que ya estaban en el entrenamiento previo; los autores decidieron mantenerlas (22-dic-2026). En ellas, 34 de los 40 valores de CBR al 100 % son múltiplos enteros de un mismo número y, en uno de los expedientes, varias calicatas repiten humedad óptima, densidad y CBR. Su procedencia no pudo contrastarse con hojas de laboratorio. No se midió el efecto de entrenar sin ellas.
+- **16 filas coincidentes con hojas de laboratorio revisadas aparte.** Ver `LIMITACIONES_CONOCIDAS.md`.
+
+## Disponibilidad
+
+- **Se publica:** el código (MIT), un **ejemplo sintético** (`data/ejemplo_sintetico_cbr.csv`) y los scripts de análisis.
+- **No se publica:** los datos originales, porque son de terceros (expedientes técnicos y tesis). Deben consultarse en sus fuentes originales, la tabla de procedencia por fuente se publicará en `PROCEDENCIA_DATOS.md`.
+- **No se publican los modelos entrenados** ni ejecutables ni informes PDF.
+- No se distribuye ejecutable: PyQt5 es GPL v3 o licencia comercial, y un binario que lo empaquete debe cumplir esa licencia. Solo se publica el código fuente.
+
+## Instalación
+
+Python 3.11, solo CPU. En Windows, con el lanzador `py`:
+
+```powershell
+py -3.11 -m pip install -r requirements.txt
 ```
-Point `GEOPREDICT_BASE_CSV` to your own CSV (same column schema, see `data/LEEME_EJEMPLO_SINTETICO.md`) or to the full database (on request). The GUI has no figures written in the code: it reads the metrics (R², recalls, precisions) of the loaded model from `modelos/metadata_modelos.json` and shows "n.d." when they are not available. The article's figures are obtained with the full database.
 
-### Limitations
-See `LIMITACIONES_CONOCIDAS.md`. In short: pre-design estimate; moderate performance on new projects; no demonstrated performance for S0; the GUI does not start without `modelos/` (create it with the training step); the map needs online resources; `analysis/` scripts were tested only on the synthetic example or only compiled.
+Los modelos guardados (`.pkl`) solo se cargan con la misma versión de scikit-learn con que se entrenaron (la de las pruebas es 1.7.2); cada usuario entrena los suyos.
 
-### Citation and license
-See `CITATION.cff` (version 0.1.0); cite the article once its DOI exists. Code license: MIT (`LICENSE`). Third-party data from public dossiers are not redistributed; they are available on reasonable request, subject to the terms of the sources.
+Para dejar fuera de la base alguna fuente por su código (por ejemplo, si la tabla propia trae una fuente que no corresponde), `entrenar_produccion.py` lee la variable de entorno `GEOPREDICT_EXCLUIR_FUENTES` (códigos separados por coma). Sin ella se usan todas las filas válidas.
 
----
+## Cómo correrlo
 
-## Español
+```powershell
+# 1. Entrenar modelos de demostración (Random Forest) con el ejemplo sintético (unos 15 s). Se escriben en
+#    code/geopredict_cbr/modelos/ (ignorada por git).
+cd code\analysis
+mkdir run; cd run
+$env:OMP_NUM_THREADS="2"; $env:GEOPREDICT_SOFTWARE_DIR="..\..\geopredict_cbr"; $env:PYTHONPATH=".."
+py -3.11 -P ..\entrenar_produccion.py 2
+cd ..\..\..
 
-**Qué es.** Software de acompañamiento del artículo *«Predicción del CBR de subrasante a partir de propiedades índice y de compactación utilizando metodologías de aprendizaje automático en una validación agrupada en 262 expedientes técnicos del Perú»* (manuscrito en preparación para *Geotechnics*, MDPI; aún no enviado, sin DOI). Contiene la aplicación de escritorio (PyQt5), el núcleo de predicción `cbr_core`, las calculadoras de afirmado (NAASRA) y de dosificación de mezclas, y los scripts de análisis (validación dejando fuera un expediente por vez, optimizadores, comparación de algoritmos, intervalos). Grupo de investigación GECOTRAN, Escuela Profesional de Ingeniería Civil, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Perú.
+# 2. Ejemplo de entrada y salida sin interfaz
+py -3.11 -P code\geopredict_cbr\ejemplo_entrada_salida.py
 
-> **Alcance.** El CBR que entrega el software es una **estimación de prediseño** y **no reemplaza el ensayo de CBR de laboratorio**, en particular en suelos de CBR muy bajo (categoría S0, CBR < 3 %), donde el modelo no tiene desempeño demostrado.
-
-### Qué NO se incluye
-- **Datos.** Los ensayos del artículo provienen de expedientes técnicos y tesis de terceros, cuya trazabilidad (entidad, nomenclatura, CUI) se está completando. No se redistribuyen. La base completa está disponible a solicitud razonable, sujeta a las condiciones de las fuentes.
-- **Modelos entrenados** (`.pkl`, `.joblib`) y sus metadatos: se entrenan con `code/analysis/entrenar_produccion.py` (ver abajo). Los pesos del modelo del artículo están disponibles a solicitud razonable.
-- Ejecutables, informes PDF ni mapas de apoyo.
-
-Lo único que se publica como dato es `data/ejemplo_sintetico_cbr.csv`: **ejemplo sintético, no corresponde a ningún expediente**, generado por `code/analysis/generar_ejemplo_sintetico.py`. Sirve para arrancar y probar el software. **Con él no se reproducen las cifras del artículo** (por ejemplo, R² = 0,568 en validación por expediente): esas cifras se obtienen con la base completa, disponible a solicitud. Cualquier R² calculado sobre el ejemplo sintético carece de significado.
-
-### Contenido
-```
-data/
-  ejemplo_sintetico_cbr.csv     ejemplo sintético (274 filas, 24 grupos); esquema de columnas en LEEME_EJEMPLO_SINTETICO.md
-code/
-  geopredict_cbr/               aplicación y lógica: app/ (cbr_core), afirmado/ (NAASRA), dosificacion/, pyqt5/ (interfaz), scripts/
-  analysis/                     validación por expediente (LOGO), optimizadores PSO/GA/GWO, comparación, intervalos, entrenamiento
-LIMITACIONES_CONOCIDAS.md       inconsistencias internas, sin corregir
-MANIFIESTO.md                   cada archivo con tamaño y SHA-256
+# 3. Interfaz de escritorio (PyQt5)
+py -3.11 code\geopredict_cbr\pyqt5\main.py
 ```
 
-### Instalación
-Python 3.11 (CPU suficiente).
-```bash
-pip install -r requirements.txt
+En Windows también sirve `ABRIR_GEOPREDICT_CBR.bat` (paso 3). En Linux o macOS: `python3.11` en lugar de `py -3.11` y `export` en lugar de `$env:`. El manual de uso está en `USO.md`. Las predicciones con modelos entrenados sobre el ejemplo sintético no tienen validez de ingeniería.
+
+## Contenido
+
+```
+data/                         ejemplo sintético y descripción de columnas
+code/geopredict_cbr/          app/ (cbr_core), afirmado/, dosificacion/, pyqt5/ (interfaz), scripts/
+code/analysis/                validación por proyecto, optimizadores, comparación, entrenamiento
+validacion/                   cifras de validación del Random Forest (CSV y JSON agregados, sin datos de terceros)
+USO.md                        manual breve con ejemplo de entrada y salida
+PROCEDENCIA_DATOS.md          procedencia de las fuentes de datos (la tabla por fuente se publicará)
+LIMITACIONES_CONOCIDAS.md     limitaciones y puntos sin resolver
+MANIFIESTO.md                 archivos con tamaño y SHA-256
 ```
 
-### Cómo correr el ejemplo
-```bash
-# 1. Cargar el ejemplo sintético y armar las variables del modelo (no entrena)
-cd code/analysis
-python -c "from common import cargar; df, feats, gi = cargar(); print(df.shape, df.GrupoLOGO.nunique(), len(feats))"
+## Agradecimientos
 
-# 2. Línea base lineal con validación por expediente (rápida)
-python regresion_lineal_baseline.py
+Los autores agradecen a la Universidad Nacional de San Cristóbal de Huamanga por el apoyo recibido para realizar este trabajo.
 
-# 3. Entrenar modelos de demostración con el ejemplo y generar modelos/ (ignorado por git)
-mkdir run && cd run
-GEOPREDICT_SOFTWARE_DIR=../../geopredict_cbr PYTHONPATH=.. python ../entrenar_produccion.py 4
-#   (en Windows PowerShell: $env:GEOPREDICT_SOFTWARE_DIR="..\..\geopredict_cbr"; $env:PYTHONPATH=".."; python ..\entrenar_produccion.py 4)
+## Cómo citar y licencia
 
-# 4. Abrir la interfaz
-cd ../../geopredict_cbr/pyqt5 && python main.py
-```
-Con una base propia o con la base completa (a solicitud), se apunta a su CSV con la variable `GEOPREDICT_BASE_CSV` (mismo esquema de columnas). Los optimizadores (`optimizadores_pso_ga_gwo.py <GB|XGB> <PSO|GA|GWO|GridSearch> <semilla>`) son largos y no se ejecutaron al preparar este repositorio. La interfaz no lleva cifras escritas en el código: lee las métricas (R², recalls, precisiones) del modelo cargado, desde `modelos/metadata_modelos.json`, y muestra «n.d.» si no están disponibles. Las cifras del artículo se obtienen con la base completa.
-
-### Limitaciones
-Ver `LIMITACIONES_CONOCIDAS.md`. En resumen: estimación de prediseño; desempeño moderado en proyectos nuevos; sin desempeño demostrado en S0; la interfaz no arranca sin `modelos/` (se generan con el paso 3); el mapa usa recursos en línea; los scripts de `analysis/` se probaron solo con el ejemplo sintético o solo por compilación.
-
-### Cómo citar
-Ver `CITATION.cff` (versión 0.1.0). Cuando exista el DOI del artículo, citar el artículo. Licencia del código: MIT (`LICENSE`).
-
-### Datos de terceros
-Los datos proceden de expedientes técnicos y tesis de terceros, cuya trazabilidad (entidad, nomenclatura, CUI) se está completando; no se redistribuyen. Se facilitan a solicitud razonable, sujetos a las condiciones de las fuentes. Contacto: a través del autor de correspondencia del artículo.
+Ver `CITATION.cff` (versión 0.1.0); cuando exista el DOI del artículo, citar el artículo. Titularidad del software: de los autores. Licencia del código: MIT (`LICENSE`); la licencia cubre solo el código, no los datos de terceros ni modelos entrenados.

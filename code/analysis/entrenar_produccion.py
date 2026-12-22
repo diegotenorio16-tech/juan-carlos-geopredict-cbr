@@ -3,6 +3,7 @@
 ganadores (resultados/ganador.json), calcula su validacion LOGO por expediente y escribe los metadatos con
 los MISMOS nombres de campo que lee el software, mas un bloque 'metricas_validacion'.
 
+GEOPREDICT_EXCLUIR_FUENTES (opcional): codigos de fuente a dejar fuera de la base, separados por coma.
 Salida: <GEOPREDICT_SOFTWARE_DIR>/modelos/ (los modelos anteriores se respaldan antes en modelos_respaldo/)."""
 import json
 import shutil
@@ -22,7 +23,7 @@ from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from common import cargar, gb, xgb, metricas, bootstrap_r2, RUTA_V30, BASE, TARGET, GRUPO, PARAMS_OFICIALES
+from common import cargar, gb, rf, xgb, metricas, bootstrap_r2, RUTA_BASE, BASE, TARGET, GRUPO, PARAMS_OFICIALES, PARAMS_RF
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -36,16 +37,23 @@ OUT.mkdir(parents=True, exist_ok=True)
 PESO_S0S1 = 8.0
 NJ = int(sys.argv[1]) if len(sys.argv) > 1 else 24
 
-# Si no existe resultados/ganador.json (salida de optimizadores_pso_ga_gwo.py) se usan los
-# hiperparametros por defecto de common.py, suficientes para la prueba con el ejemplo sintetico.
+# Si no existe resultados/ganador.json (salida de optimizadores_pso_ga_gwo.py) se usa el Random Forest
+# con los hiperparametros agregados de common.py (PARAMS_RF), suficientes para la prueba con el ejemplo sintetico.
 _gj = Path("resultados/ganador.json")
-gan = json.load(open(_gj, encoding="utf-8")) if _gj.exists() else {"modelo": "GB", "hiperparametros": PARAMS_OFICIALES}
+gan = json.load(open(_gj, encoding="utf-8")) if _gj.exists() else {"modelo": "RF", "hiperparametros": PARAMS_RF}
 TIPO, PARAMS = gan["modelo"], gan["hiperparametros"]
 print("Ganador:", TIPO, PARAMS)
 
 
 def maker(p=PARAMS):
-    return gb(p) if TIPO == "GB" else xgb(p)
+    """Fabrica del modelo principal segun el tipo; un tipo desconocido falla, no cae en XGBoost."""
+    if TIPO == "RF":
+        return rf(p)
+    if TIPO == "GB":
+        return gb(p)
+    if TIPO == "XGB":
+        return xgb(p)
+    raise ValueError(f"Tipo de modelo no reconocido en ganador.json: {TIPO!r} (se admite RF, GB o XGB)")
 
 
 def mlp():
@@ -92,7 +100,9 @@ def rangos(d):
 
 
 # ------------------------------------------------------------------ datos
-df, feats, gi_med = cargar(RUTA_V30)
+# Fuentes que se dejan fuera de la base, por su codigo, separadas por coma. Vacio = se usan todas las filas.
+EXCLUIR = tuple(c.strip() for c in os.environ.get("GEOPREDICT_EXCLUIR_FUENTES", "").split(",") if c.strip())
+df, feats, gi_med = cargar(RUTA_BASE, excluir=EXCLUIR)
 y = df[TARGET].values
 n_s0, n_s1 = int((y < 3).sum()), int(((y >= 3) & (y < 6)).sum())
 print(f"Base: {len(df)} filas, {df[GRUPO].nunique()} grupos, S0={n_s0}, S1={n_s1}")
@@ -173,10 +183,10 @@ with warnings.catch_warnings(record=True) as wl:
 joblib.dump(hbm, MOD / "modelo_hbm.pkl")
 
 # 5) CBR al 100 %
-d100 = pd.read_csv(RUTA_V30, sep=";")
+d100 = pd.read_csv(RUTA_BASE, sep=";")
 d100["CBR_95pct"] = pd.to_numeric(d100["CBR_100pct"], errors="coerce")   # cargar() usa CBR_95pct como objetivo
 tmp = Path("resultados/produccion/_cbr100.csv"); d100.to_csv(tmp, sep=";", index=False)
-df1, feats1, gi1 = cargar(tmp)
+df1, feats1, gi1 = cargar(tmp, excluir=EXCLUIR)
 pred_100 = logo_par(df1, feats1, maker)
 M["cbr100"] = dict(**metricas(df1[TARGET], pred_100), IC95_R2=bootstrap_r2(df1, pred_100), n=len(df1),
                    grupos=int(df1[GRUPO].nunique()))
@@ -184,7 +194,7 @@ m100 = maker(); m100.fit(df1[feats1].values, df1[TARGET].values)
 joblib.dump({"modelo": m100, "features_orden_exacto": feats1}, MOD / "modelo_cbr100.pkl")
 print("CBR100 LOGO:", {k: M["cbr100"][k] for k in ("R2", "MAE", "n", "grupos")})
 json.dump({
-    "target": "CBR_100pct", "dataset_entrenamiento": os.path.basename(RUTA_V30), "n_filas_entrenamiento": len(df1),
+    "target": "CBR_100pct", "dataset_entrenamiento": os.path.basename(RUTA_BASE), "n_filas_entrenamiento": len(df1),
     "n_grupos_logo_validacion": M["cbr100"]["grupos"], "r2_validacion_logocv": round(M["cbr100"]["R2"], 3),
     "r2_validacion_logocv_ic95": [round(v, 3) for v in M["cbr100"]["IC95_R2"]],
     "rmse_validacion_logocv": round(M["cbr100"]["RMSE"], 2), "mae_validacion_logocv": round(M["cbr100"]["MAE"], 2),
@@ -209,7 +219,7 @@ for clave, (nombre, mask) in REG.items():
     joblib.dump(mr, MOD / "regionales" / f"modelo_{clave}.pkl")
     json.dump({"region": nombre, "metodologia": "Subconjunto regional, mismas 6 variables base y mismos "
                "hiperparametros del modelo nacional; LOGO por expediente + bootstrap por grupo.",
-               "base_features": BASE, "dataset_origen": os.path.basename(RUTA_V30), "advertencia": "Validacion con muestra regional menor que la nacional: usar con cautela adicional.", "n_filas": len(sub), "n_fuentes": int(sub.Fuente.nunique()), "n_grupos_logo": met["grupos"],
+               "base_features": BASE, "dataset_origen": os.path.basename(RUTA_BASE), "advertencia": "Validacion con muestra regional menor que la nacional: usar con cautela adicional.", "n_filas": len(sub), "n_fuentes": int(sub.Fuente.nunique()), "n_grupos_logo": met["grupos"],
                "tipo_modelo": TIPO, "params_gb": PARAMS, "random_state": 42,
                "r2_validacion_logocv": met["R2"], "rmse_validacion_logocv": met["RMSE"],
                "mae_validacion_logocv": met["MAE"],
@@ -222,7 +232,7 @@ for clave, (nombre, mask) in REG.items():
 
 # ------------------------------------------------------------------ metadata nacional (mismas claves que lee el software)
 meta = {
-    "dataset_entrenamiento": os.path.basename(RUTA_V30), "n_filas_entrenamiento": len(df), "n_fuentes": int(df.Fuente.nunique()),
+    "dataset_entrenamiento": os.path.basename(RUTA_BASE), "n_filas_entrenamiento": len(df), "n_fuentes": int(df.Fuente.nunique()),
     "n_grupos_logo": int(df[GRUPO].nunique()), "n_s0_entrenamiento": n_s0, "n_s1_entrenamiento": n_s1,
     "peso_s0s1_costo_sensible": PESO_S0S1, "random_state": 42, "tipo_modelo": TIPO, "params_gb_oficiales": PARAMS,
     "base_features": BASE, "features_modelo_gb_orden_exacto": feats, "gi_mediana_imputacion": float(gi_med),
@@ -249,7 +259,8 @@ ax.plot([0, lim], [0, lim], "k-", lw=1.6)
 ax.plot([0, lim], [0, lim * 1.3], "k--", lw=0.8); ax.plot([0, lim], [0, lim * 0.7], "k--", lw=0.8)
 ax.set_xlim(0, lim); ax.set_ylim(0, lim)
 ax.set_xlabel("CBR, Medido (%)", fontsize=14, fontweight="bold"); ax.set_ylabel("CBR, Predicho (%)", fontsize=14, fontweight="bold")
-nombre = "GB oficial (GradientBoostingRegressor)" if TIPO == "GB" else "XGBoost oficial (XGBRegressor)"
+nombre = {"RF": "Random Forest oficial (RandomForestRegressor)", "GB": "GB oficial (GradientBoostingRegressor)",
+          "XGB": "XGBoost oficial (XGBRegressor)"}[TIPO]
 ax.text(4, 96, f"{nombre}\nLOGO-CV, N = {len(df)}\nR² = {M['principal']['R2']:.4f}\nRMSE = {M['principal']['RMSE']:.4f} %\n"
         f"MAE = {M['principal']['MAE']:.4f} %", va="top", fontsize=12, fontweight="bold",
         bbox=dict(facecolor="white", edgecolor="black", lw=1.5))

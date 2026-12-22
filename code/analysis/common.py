@@ -2,13 +2,13 @@
 """Preparacion comun de datos y modelos.
 6 variables de laboratorio + indice de grupo AASHTO + SUCS agrupado + region.
 Por defecto lee data/ejemplo_sintetico_cbr.csv (EJEMPLO SINTETICO, no corresponde a ningun expediente).
-Con la base completa (disponible a solicitud razonable) se apunta con la variable GEOPREDICT_BASE_CSV;
+Con una base propia (con el mismo esquema) se apunta con la variable GEOPREDICT_BASE_CSV;
 el esquema de columnas es el del ejemplo: id_ensayo;Fuente;GrupoLOGO;Region;Grava_pct;Arena_pct;Finos_pct;
 LL;LP;IP;AASHTO;SUCS;OCH_pct;MDS_gr_cm3;CBR_95pct;CBR_100pct (CSV con ';', UTF-8)."""
 import re
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
 from sklearn.model_selection import GroupKFold
 from xgboost import XGBRegressor
@@ -17,12 +17,18 @@ import os
 from pathlib import Path as _P
 os.makedirs("resultados", exist_ok=True)   # carpeta de salida de los scripts (relativa al directorio de trabajo)
 R = os.environ.get("GEOPREDICT_DATA_DIR", str(_P(__file__).resolve().parents[2] / "data"))
-RUTA_V30 = os.environ.get("GEOPREDICT_BASE_CSV", os.path.join(R, "ejemplo_sintetico_cbr.csv"))
+RUTA_BASE = os.environ.get("GEOPREDICT_BASE_CSV", os.path.join(R, "ejemplo_sintetico_cbr.csv"))
 BASE = ["Grava_pct", "Finos_pct", "LL", "IP", "OCH_pct", "MDS_gr_cm3"]
 TARGET = "CBR_95pct"
 GRUPO = "GrupoLOGO"
 PARAMS_OFICIALES = {"subsample": 0.8, "n_estimators": 300, "min_samples_leaf": 1,
                     "max_features": 0.9, "max_depth": 3, "learning_rate": 0.01}
+# Random Forest, modelo titular del software (cambio de Gradient Boosting a RF, 22-dic-2026).
+# Valores agregados de las 50 corridas del protocolo igual (10 semillas x 5 pliegues):
+# n_estimators, max_depth y min_samples_leaf = mediana; max_features = moda (0,30, piso del espacio de busqueda).
+# La combinacion agregada NO se evaluo junta como tal. Cifras de desempeno medidas el 22-dic-2026 con la base del articulo (2370/249): ver
+# README.md y validacion/validacion_RF.json; la validacion no es anidada.
+PARAMS_RF = {"n_estimators": 241, "max_depth": 16, "min_samples_leaf": 5, "max_features": 0.3}
 
 
 def region_de(f):
@@ -38,7 +44,7 @@ def extraer_gi(a):
     return float(m.group(1)) if m else np.nan
 
 
-def cargar(ruta=RUTA_V30, excluir=()):
+def cargar(ruta=RUTA_BASE, excluir=()):   # excluir: lista de codigos de fuente a dejar fuera (lo pasa el script de entrenamiento)
     df = pd.read_csv(ruta, sep=";", encoding="utf-8")
     for c in BASE + [TARGET]:
         df[c] = pd.to_numeric(df[c], errors="coerce")
@@ -64,6 +70,13 @@ def cargar(ruta=RUTA_V30, excluir=()):
 def gb(p=None, seed=42):
     p = dict(PARAMS_OFICIALES if p is None else p)
     return GradientBoostingRegressor(random_state=seed, **p)
+
+
+def rf(p=None, seed=42):
+    """Random Forest del software. n_jobs=1 queda guardado en el .pkl: cada predict() de la interfaz
+    se hace por registro y un pool de hilos por llamada seria mas lento; el paralelismo se hace por pliegue (logo_par)."""
+    p = dict(PARAMS_RF if p is None else p)
+    return RandomForestRegressor(random_state=seed, n_jobs=1, **p)
 
 
 def xgb(p, seed=42):

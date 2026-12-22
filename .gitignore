@@ -18,3 +18,4 @@ Thumbs.db
 *.pdf
 # gráficos de paridad generados por entrenar_produccion.py
 paridad_*.png
+run/

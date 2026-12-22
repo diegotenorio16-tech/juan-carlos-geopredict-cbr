@@ -59,6 +59,15 @@ _REEMPLAZOS_PDF = {
 
 
 
+def _nombre_modelo():
+    """Nombre del modelo principal cargado (Random Forest por defecto); main.py ya puso app/ en sys.path."""
+    try:
+        import cbr_core as _c
+        return _c.nombre_modelo_principal()
+    except Exception:
+        return "modelo principal"
+
+
 def _nd(valor, spec):
     """Formato de metrica; 'n.d.' si el modelo cargado no trae metricas de validacion."""
     return "n.d." if valor is None else format(valor, spec)
@@ -121,7 +130,7 @@ def _encabezado_pie_pagina(canvas, doc):
     canvas.drawRightString(A4[0] - 1.8 * cm, y_header, str(doc.page))
     canvas.setFont("Helvetica-Oblique", 7.5)
     canvas.drawCentredString(A4[0] / 2, 1.0 * cm,
-                              "GeoPredict CBR. Universidad Nacional de San Cristóbal de Huamanga")
+                              "GeoPredict CBR. Software de los autores (GECOTRAN, licencia MIT)")
     canvas.restoreState()
 
 
@@ -176,8 +185,8 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
         subtitulo_proposito = f"Diseño directo de SUBRASANTE -- tipo de proyecto: {tipo_proyecto}."
     flow.append(Paragraph(
         "Estimación referencial del CBR al 95% y al 100% de la MDS, mediante modelos de "
-        "aprendizaje automático (Gradient Boosting / MLP). Universidad Nacional de San "
-        f"Cristóbal de Huamanga.<br/>{subtitulo_proposito}", est["subtitulo"]))
+        f"aprendizaje automático ({_nombre_modelo()} / MLP). "
+        f"GECOTRAN.<br/>{subtitulo_proposito}", est["subtitulo"]))
 
     # ------------------------------------------------------------------
     # 1. Datos del proyecto y del diseño (lo que se le entrega al modelo)
@@ -381,7 +390,7 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
     filas_pred = [["Modelo", "CBR al 95% estimado", "± MAE (LOGO-CV)", "R² LOGO-CV"]]
     if pr.get("gb") is not None:
         filas_pred.append([
-            "GB oficial / regional", f"{pr['gb']:.1f} %",
+            f"{_nombre_modelo()} oficial / regional", f"{pr['gb']:.1f} %",
             f"± {_nd(pr.get('mae_gb'), '.2f')} pts", _nd(pr.get('r2_gb'), '.3f')])
     if pr.get("mlp") is not None:
         filas_pred.append([
@@ -482,10 +491,12 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
                             ok = ip_suelo <= lim
                         estado = f"IP={ip_suelo:g}% {'OK' if ok else 'NO'}"
                     elif ensayo.startswith("CBR") and cbr_apt is not None:
-                        import re as _re
-                        nums = _re.findall(r"(\d+)% m[ií]n", req_aplic)
-                        if nums:
-                            estado = f"CBR={cbr_apt:.1f}% {'OK' if cbr_apt >= float(nums[0]) else 'NO'}"
+                        # CORRECCION 2026-12-22 (2): 30 % rigido/adoquin, 40 % flexible
+                        import cbr_core as _cbr_core  # main.py ya puso app/ en sys.path
+                        lim_cbr = _cbr_core.umbral_cbr_minimo_requisito(
+                            req_aplic, contexto.get("tipo_proyecto"))
+                        if lim_cbr is not None:
+                            estado = f"CBR={cbr_apt:.1f}% {'OK' if cbr_apt >= lim_cbr else 'NO'}"
                 except (ValueError, IndexError):
                     pass
                 filas_req.append([

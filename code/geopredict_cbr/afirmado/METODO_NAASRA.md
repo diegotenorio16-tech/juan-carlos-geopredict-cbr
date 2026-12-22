@@ -1,8 +1,8 @@
-# Método NAASRA — Diseño de espesor de afirmado
+# Método NAASRA: Diseño de espesor de afirmado
 
 ## Fuente verificada (fuente primaria del propio proyecto)
 
-**Fuente:** (MTC — "Manual de Carreteras: Suelos, Geología, Geotecnia y Pavimentos", Dirección General de
+**Fuente:** (MTC, "Manual de Carreteras: Suelos, Geología, Geotecnia y Pavimentos", Dirección General de
 Caminos y Ferrocarriles).
 
 - **Capítulo 11 "Afirmado"**, sección **11.2 "Secciones de Capas de Afirmado"**.
@@ -32,7 +32,7 @@ Donde (definiciones literales del manual):
 - **Nrep** = número de repeticiones de EE (ejes equivalentes) para el carril de diseño.
 
 ### Rango de validez indicado por el manual
-- Subrasante: **CBR > 6%** hasta **CBR > 30%**. Si CBR < 6% (subrasante pobre/inadecuada), el
+- Subrasante: **CBR > 6%** hasta **CBR > 30%**. Si CBR < 6% (categorías S0, inadecuada, y S1, insuficiente, del Manual), el
   manual indica que corresponde un **estudio específico de estabilización o reemplazo de suelos**,
   no el uso directo de esta fórmula.
 - Tráfico: hasta **300,000 EE** en el periodo de diseño (más allá de eso se aplican otras
@@ -60,3 +60,7 @@ NAASRA (National Association of Australian State Road Authorities, hoy AUSTROADS
 australiano del método; el Manual de Carreteras peruano (MTC) la adoptó formalmente con la
 ecuación anterior, y es la fuente usada en este software por ser normativa peruana vigente y
 documento verificado del propio proyecto.
+
+## Redondeo del espesor de diseño (22-dic-2026)
+
+La fórmula no cambia. El espesor de diseño que entrega el software es el de la fórmula redondeado siempre hacia arriba a múltiplos de 50 mm, con mínimo de 150 mm (criterio constructivo; Cuadro 11.1 del Manual, p. 139 impresa, p. 148 del PDF). El valor de la fórmula sin redondear se sigue mostrando aparte. Con los tres pares de la tabla anterior resulta 200, 350 y 150 mm.
