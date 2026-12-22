@@ -71,7 +71,7 @@ def generar_figura_proctor(och_pct: float, mds_gr_cm3: float,
 
     ax.set_xlabel("Contenido de humedad, w (%)", fontsize=8.5)
     ax.set_ylabel("Densidad seca, γd (g/cm³)", fontsize=8.5)
-    ax.set_title("Curva de compactación Proctor — REPRESENTATIVA\n"
+    ax.set_title("Curva de compactación Proctor: REPRESENTATIVA\n"
                   "(anclada en el óptimo medido; forma ilustrativa, no datos de laboratorio)",
                   fontsize=8.0, color=GRIS, fontstyle="italic")
     ax.tick_params(labelsize=7.5)

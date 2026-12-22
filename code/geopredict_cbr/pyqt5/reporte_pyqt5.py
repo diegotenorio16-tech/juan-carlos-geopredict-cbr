@@ -73,6 +73,32 @@ def _nd(valor, spec):
     return "n.d." if valor is None else format(valor, spec)
 
 
+def _es_demostracion():
+    """True si el modelo cargado es el entrenado con el ejemplo sintetico (metricas solo de demostracion)."""
+    try:
+        import cbr_core as _c
+        return bool(_c.ES_DEMOSTRACION)
+    except Exception:
+        return False
+
+
+def _nota_metricas():
+    """Texto que rotula el origen de las metricas de la Seccion 4."""
+    try:
+        import cbr_core as _c
+    except Exception:
+        return None
+    if _c.ES_DEMOSTRACION:
+        return ("<b>DEMOSTRACIÓN:</b> las métricas de esta tabla (MAE y R²) corresponden a un modelo "
+                "entrenado con el ejemplo sintético del repositorio. No representan el desempeño "
+                "del modelo del artículo ni sirven para decidir en un proyecto real.")
+    if _c.N_NACIONAL_GB is not None:
+        return (f"Métricas de validación por expediente (LOGO-CV) del modelo cargado "
+                f"({_c.nombre_modelo_principal()}, N = {_c.N_NACIONAL_GB} ensayos): "
+                f"R² = {_c.fmt(_c.R2_NACIONAL_GB)}, MAE = {_c.fmt(_c.MAE_NACIONAL_GB, '.2f')} puntos.")
+    return None
+
+
 def _limpiar_para_pdf(texto: str) -> str:
     for viejo, nuevo in _REEMPLAZOS_PDF.items():
         texto = texto.replace(viejo, nuevo)
@@ -179,10 +205,10 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
     tipo_proyecto = contexto.get("tipo_proyecto", "Pavimento Flexible")
     if proposito.startswith("Material de cantera"):
         subtitulo_proposito = (
-            f"Evaluación de material de CANTERA (para sub-base, base o afirmado) -- "
+            f"Evaluación de material de CANTERA (para sub-base, base o afirmado), "
             f"tipo de proyecto: {tipo_proyecto}.")
     else:
-        subtitulo_proposito = f"Diseño directo de SUBRASANTE -- tipo de proyecto: {tipo_proyecto}."
+        subtitulo_proposito = f"Diseño directo de SUBRASANTE (tipo de proyecto: {tipo_proyecto})."
     flow.append(Paragraph(
         "Estimación referencial del CBR al 95% y al 100% de la MDS, mediante modelos de "
         f"aprendizaje automático ({_nombre_modelo()} / MLP). "
@@ -199,7 +225,8 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
     datos_proy = [
         ["Nombre del proyecto", p.get("nombre", "-")],
         ["Departamento / Provincia / Distrito",
-         f"{p.get('departamento','-')} / {p.get('provincia','-')} / {p.get('distrito','-')}"],
+         " / ".join(str(x).strip() for x in (p.get('departamento'), p.get('provincia'), p.get('distrito'))
+                    if x and str(x).strip()) or "-"],
         ["Altitud (m.s.n.m.)", str(p.get("altitud", "-"))],
         ["Tipo de proyecto", tipo_proyecto],
         ["Propósito del cálculo", proposito],
@@ -297,7 +324,7 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
 
         flow.append(Paragraph(
             "<b>Frecuencia de ensayos de CBR</b> (distinta de la frecuencia de calicatas de "
-            "exploración arriba -- no todas las calicatas llegan a tener ensayo completo de "
+            "exploración arriba, no todas las calicatas llegan a tener ensayo completo de "
             "CBR de laboratorio). Fuente verificada: Manual de Carreteras \"Suelos, Geología, "
             "Geotecnia y Pavimentos\" (RD N° 10-2014-MTC/14), Cuadro 4.2 \"Número de Ensayos "
             "Mr y CBR\", pág. 28. Para Autopistas y Carreteras Duales/Multicarril, el CBR es "
@@ -323,7 +350,7 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
         if ensayos_cbr_calc:
             if ensayos_cbr_calc["verificado"] and "ensayos_cbr_estimados" in ensayos_cbr_calc:
                 flow.append(Paragraph(
-                    f"<b>Cálculo para este proyecto</b>: fila aplicable resaltada arriba -- "
+                    f"<b>Cálculo para este proyecto</b>: fila aplicable resaltada arriba, "
                     f"total estimado: <b>{ensayos_cbr_calc['ensayos_cbr_estimados']} ensayos "
                     "de CBR</b> para la longitud de tramo ingresada. El valor de CBR reportado "
                     "en la Sección 4 debe verificarse en campo con este número de ensayos, no "
@@ -331,7 +358,7 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
             elif not ensayos_cbr_calc["verificado"]:
                 flow.append(Paragraph(
                     "La frecuencia de CBR para el tipo de carretera de este proyecto aún no "
-                    "está verificada contra la fuente primaria -- no se calcula un número "
+                    "está verificada contra la fuente primaria, no se calcula un número "
                     "estimado para evitar mostrar un dato no confirmado.", est["aviso"]))
         flow.append(Spacer(1, 8))
 
@@ -354,7 +381,7 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
 
         flow.append(Paragraph(
             "<b>Espaciamiento recomendado entre calicatas</b> (Tabla 15, según tipo de "
-            "proyecto y condición -- misma fuente que las tablas anteriores):", est["normal"]))
+            "proyecto y condición, misma fuente que las tablas anteriores):", est["normal"]))
         filas_esp_raw = [
             ["Tipo de proyecto", "Condición", "Espaciamiento", "Ubicación"],
             ["Rehabilitación", "Zonas con resultados de pruebas geofísicas", "150 - 500 m", "Alternado"],
@@ -387,26 +414,32 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
             "calicatas ni de ensayos de CBR requeridos.", est["normal"]))
         flow.append(Spacer(1, 8))
     flow.append(Paragraph("4. Resultados de la predicción de CBR", est["h2"]))
-    filas_pred = [["Modelo", "CBR al 95% estimado", "± MAE (LOGO-CV)", "R² LOGO-CV"]]
+    _demo = _es_demostracion()
+    filas_pred = [["Modelo", "CBR al 95% estimado",
+                   "± MAE (DEMOSTRACIÓN)" if _demo else "± MAE (LOGO-CV)",
+                   "R² (DEMOSTRACIÓN)" if _demo else "R² LOGO-CV"]]
     if pr.get("gb") is not None:
         filas_pred.append([
             f"{_nombre_modelo()} oficial / regional", f"{pr['gb']:.1f} %",
             f"± {_nd(pr.get('mae_gb'), '.2f')} pts", _nd(pr.get('r2_gb'), '.3f')])
     if pr.get("mlp") is not None:
         filas_pred.append([
-            "MLP (64,32) nacional — verificación cruzada", f"{pr['mlp']:.1f} %",
+            "MLP (64,32) nacional, verificación cruzada", f"{pr['mlp']:.1f} %",
             f"± {_nd(pr.get('mae_mlp'), '.2f')} pts", _nd(pr.get('r2_mlp'), '.3f')])
-    t3 = Table(filas_pred, colWidths=[6.5 * cm, 3.5 * cm, 3.2 * cm, 3.0 * cm])
+    t3 = Table(_filas_tabla(filas_pred, est), colWidths=[5.4 * cm, 3.0 * cm, 4.1 * cm, 4.2 * cm])
     t3.setStyle(TableStyle(_estilo_tabla_base(fontsize=9.0)))
     flow.append(t3)
     flow.append(Spacer(1, 6))
+    _nm = _nota_metricas()
+    if _nm:
+        flow.append(Paragraph(_nm, est["aviso"]))
     flow.append(Paragraph(f"<b>Categoría MTC estimada:</b> {pr.get('categoria', '-')}", est["normal"]))
 
     if ensayos_cbr_calc and ensayos_cbr_calc.get("verificado") and "ensayos_cbr_estimados" in ensayos_cbr_calc:
         flow.append(Paragraph(
             f"Este resultado es el valor a confirmar en campo mediante los "
             f"<b>{ensayos_cbr_calc['ensayos_cbr_estimados']} ensayos de CBR</b> de laboratorio "
-            "calculados en la Sección 3 -- la predicción del modelo orienta la decisión, pero "
+            "calculados en la Sección 3, la predicción del modelo orienta la decisión, pero "
             "el proyecto se sustenta en los ensayos físicos, no en un único valor.",
             est["normal"]))
 
@@ -427,8 +460,10 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
     # ------------------------------------------------------------------
     # 5. Aptitud de capas, gradación y requisitos de calidad de cantera
     # ------------------------------------------------------------------
+    n_sec = 5  # numeracion consecutiva: la seccion de aptitud solo existe si el proposito es cantera
     if expl.get("aptitud_capas"):
-        flow.append(Paragraph("5. Aptitud de capas, gradación y requisitos de cantera", est["h2"]))
+        flow.append(Paragraph(f"{n_sec}. Aptitud de capas, gradación y requisitos de cantera", est["h2"]))
+        n_sec += 1
 
         altitud = expl.get("altitud")
         huso = expl.get("huso_letra", "B")
@@ -440,7 +475,7 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
                 f"<b>Gradación granulométrica a emplear:</b> Gradación \"{huso}\" "
                 f"({'≥3000 msnm' if huso == 'A' else '<3000 msnm'}, altitud del proyecto: "
                 f"{altitud if altitud is not None else '-'} msnm). Fuente: Tabla 402-01/403-01 "
-                "del EG-2013 -- nota (1): \"La curva de Gradación 'A' deberá emplearse en zonas "
+                "del EG-2013, nota (1): \"La curva de Gradación 'A' deberá emplearse en zonas "
                 "cuya altitud sea igual o superior a 3000 msnm\".", est["normal"]))
         flow.append(Spacer(1, 8))
 
@@ -518,7 +553,8 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
     # ------------------------------------------------------------------
     criterios = contexto.get("criterios_complementarios") or []
     if criterios:
-        flow.append(Paragraph("6. Criterios normativos complementarios", est["h2"]))
+        flow.append(Paragraph(f"{n_sec}. Criterios normativos complementarios", est["h2"]))
+        n_sec += 1
         for c in criterios:
             flow.append(Paragraph(_limpiar_para_pdf(c), est["normal"]))
             flow.append(Spacer(1, 4))
@@ -526,13 +562,14 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
     # ------------------------------------------------------------------
     # 7. Limitaciones del modelo (incluye avisos de extrapolación, si hay)
     # ------------------------------------------------------------------
-    flow.append(Paragraph("7. Limitaciones del modelo", est["h2"]))
+    flow.append(Paragraph(f"{n_sec}. Limitaciones del modelo", est["h2"]))
+    n_sec += 1
     flow.append(Paragraph(_limpiar_para_pdf(contexto.get("limitacion_texto", "")), est["normal"]))
     avisos = contexto.get("avisos_extrapolacion") or []
     if avisos:
         flow.append(Spacer(1, 4))
         flow.append(Paragraph(
-            "<b>Avisos de extrapolación</b> -- los siguientes parámetros ingresados caen "
+            "<b>Avisos de extrapolación</b>: Los siguientes parámetros ingresados caen "
             "fuera del rango p05-p95 observado en el entrenamiento, por lo que la predicción "
             "en este caso es menos confiable:", est["normal"]))
         for a in avisos:
@@ -543,14 +580,14 @@ def generar_pdf(ruta: str, contexto: dict, logo_path: str | None = None) -> None
     # ------------------------------------------------------------------
     referencias = contexto.get("referencias_apa7") or []
     if referencias:
-        flow.append(Paragraph("8. Referencias", est["h2"]))
+        flow.append(Paragraph(f"{n_sec}. Referencias", est["h2"]))
         for ref in sorted(referencias):
             flow.append(Paragraph(ref, est["ref"]))
 
     flow.append(Spacer(1, 14))
     flow.append(Paragraph(
         "Generado por GeoPredict CBR (versión de escritorio PyQt5). "
-        "Herramienta de apoyo académico — no sustituye el ensayo físico de CBR.",
+        "Herramienta de apoyo académico. No sustituye el ensayo físico de CBR.",
         est["footer"]))
 
     doc.build(flow, onFirstPage=_encabezado_pie_pagina, onLaterPages=_encabezado_pie_pagina)

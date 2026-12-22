@@ -113,6 +113,10 @@ def fmt(valor, spec=".3f", nd="n.d."):
 
 
 TIPO_MODELO_PRINCIPAL = "RF"
+# True si el modelo cargado se entrenó con el ejemplo sintético del repositorio: sus métricas son
+# solo de demostración y no corresponden a las del artículo.
+ES_DEMOSTRACION = False
+DATASET_ENTRENAMIENTO = None
 try:
     with open(MODELOS_DIR / "metadata_modelos.json", encoding="utf-8") as _f:
         _mv = json.load(_f).get("metricas_validacion")
@@ -129,7 +133,11 @@ try:
         R2_KFOLD_ALEATORIO = round(_mv["kfold_aleatorio_R2"], 3)
         R2_SELECCION_CIRCULAR = round(_mv["seleccion_circular"]["R2"], 3)
     with open(MODELOS_DIR / "metadata_modelos.json", encoding="utf-8") as _f:
-        TIPO_MODELO_PRINCIPAL = json.load(_f).get("tipo_modelo", "RF")
+        _meta_all = json.load(_f)
+        TIPO_MODELO_PRINCIPAL = _meta_all.get("tipo_modelo", "RF")
+        DATASET_ENTRENAMIENTO = _meta_all.get("dataset_entrenamiento")
+        ES_DEMOSTRACION = bool(_meta_all.get("es_demostracion_sintetica",
+                                             "sintetico" in str(DATASET_ENTRENAMIENTO).lower()))
 except (OSError, KeyError, ValueError):
     pass
 
@@ -276,7 +284,7 @@ def clasificar_aashto_automatico(finos_pct: float, ll: float, ip: float) -> str:
     se acordo explicitamente con el proyecto."""
     f = float(finos_pct)
     if f <= 35:
-        return "A-1 / A-2 / A-3 (grupo granular -- subgrupo exacto requiere %pasa N°10/N°40, no disponible)"
+        return "A-1 / A-2 / A-3 (grupo granular, subgrupo exacto requiere %pasa N°10/N°40, no disponible)"
 
     ll, ip = float(ll), float(ip)
     if ll <= 40 and ip <= 10:
@@ -457,7 +465,7 @@ def texto_accion_categoria(cbr: float, tipo_proyecto: str | None = None) -> str:
             "Para elegir el estabilizador más adecuado según el tipo de suelo (clasificación "
             "SUCS) y sus límites de Atterberg, consulte el Cuadro 9.1 \"Guía Referencial para "
             "la Selección del Tipo de Estabilizador\" y el Cuadro 9.2 (Documento Técnico "
-            "\"Soluciones Básicas en Carreteras No Pavimentadas\", RD-003-2015-MTC/14) -- "
+            "\"Soluciones Básicas en Carreteras No Pavimentadas\", RD-003-2015-MTC/14), "
             "este software no evalúa automáticamente los estabilizadores, solo lo señala "
             "como referencia normativa.")
     es_afirmado = tipo_proyecto is not None and tipo_proyecto.startswith("Afirmado")
@@ -473,12 +481,12 @@ def texto_accion_categoria(cbr: float, tipo_proyecto: str | None = None) -> str:
             "granular (Tabla 402-02 EG-2013: \"CBR ≥ 40% mín.\"). Esto NO basta por sí "
             "solo: el material debe cumplir además la franja granulométrica (Tabla "
             "402-01/403-01), límites de Atterberg y demás ensayos de calidad (Tabla "
-            "402-02/403-03/403-04) — ver Etapa 7 (Dosificación) para verificar esos "
+            "402-02/403-03/403-04), ver Etapa 7 (Dosificación) para verificar esos "
             "criterios con la curva granulométrica real del material.")
     return (
         "Subrasante aceptable para el diseño directo del pavimento según su categoría "
         "(ver cuadro). No se evalúa aquí su aptitud como material de sub-base/base "
-        "(requiere CBR ≥ 40% y otros criterios -- ver Etapa 7).")
+        "(requiere CBR ≥ 40% y otros criterios, ver Etapa 7).")
 
 
 def umbral_cbr_minimo_requisito(texto_requisito: str,
@@ -576,14 +584,14 @@ def aptitud_capas_por_cbr(cbr: float, tipo_proyecto: str = "Pavimento Flexible",
                             "(Manual de Carreteras, Cuadro 11.2 / MTC E 132, AASHTO M 147)."})
             if ll is not None:
                 filas.append({
-                    "capa": "Afirmado — Límite Líquido",
+                    "capa": "Afirmado: Límite Líquido",
                     "cumple": ll <= 35,
                     "detalle": f"LL = {ll:g}% (máx. 35%, Manual de Carreteras Cuadro 11.2, "
                                "MTC E 110).",
                 })
             if ip is not None:
                 filas.append({
-                    "capa": "Afirmado — Índice de Plasticidad",
+                    "capa": "Afirmado: Índice de Plasticidad",
                     "cumple": 4 <= ip <= 9,
                     "detalle": f"IP = {ip:g}% (rango exigido 4%-9%, Manual de Carreteras "
                                "Cuadro 11.2, MTC E 111).",
@@ -605,17 +613,17 @@ def aptitud_capas_por_cbr(cbr: float, tipo_proyecto: str = "Pavimento Flexible",
             filas.append({
                 "capa": "Base granular", "cumple": None,
                 "detalle": "⚠️ Un pavimento RÍGIDO (losa de concreto) generalmente NO lleva "
-                           "una capa de base granular aparte -- la losa apoya directo sobre "
+                           "una capa de base granular aparte, la losa apoya directo sobre "
                            "la sub-base. Verifique en los planos/EETT de este proyecto "
                            "específico si corresponde evaluar esta capa.",
             })
         filas += [
             {"capa": "Base granular (tráfico < 10^6 EE)", "cumple": cbr >= 80,
              "detalle": "CBR ≥ 80% (EG-2013 Tabla 403-02, norma primaria; coincide con CE.010 "
-                        "Tabla 7 -- vías locales/colectoras -- para el caso urbano)."},
+                        "Tabla 7, vías locales/colectoras, para el caso urbano)."},
             {"capa": "Base granular (tráfico ≥ 10^6 EE)", "cumple": cbr >= 100,
              "detalle": "CBR ≥ 100% (EG-2013 Tabla 403-02, norma primaria; coincide con CE.010 "
-                        "Tabla 7 -- vías arteriales/expresas -- para el caso urbano)."},
+                        "Tabla 7, vías arteriales/expresas, para el caso urbano)."},
         ]
 
     # Verificacion de IP/LL, dependiente de altitud -- el modelo SI conoce
@@ -641,14 +649,14 @@ def aptitud_capas_por_cbr(cbr: float, tipo_proyecto: str = "Pavimento Flexible",
         if incluir_subbase and ip is not None and tipo_proyecto != "Afirmado (vía no pavimentada)":
             ip_max_subbase = 4 if zona_alta else 6
             filas.append({
-                "capa": "Sub-base granular — Índice de Plasticidad",
+                "capa": "Sub-base granular: Índice de Plasticidad",
                 "cumple": ip <= ip_max_subbase,
                 "detalle": f"IP = {ip:g}% (máx. {ip_max_subbase}% a {etiqueta_altitud}, "
                            "EG-2013 Tabla 402-02).",
             })
         if incluir_subbase and ll is not None and tipo_proyecto != "Afirmado (vía no pavimentada)":
             filas.append({
-                "capa": "Sub-base granular — Límite Líquido",
+                "capa": "Sub-base granular: Límite Líquido",
                 "cumple": ll <= 25,
                 "detalle": f"LL = {ll:g}% (máx. 25% en ambas altitudes, EG-2013 Tabla 402-02).",
             })
@@ -658,10 +666,10 @@ def aptitud_capas_por_cbr(cbr: float, tipo_proyecto: str = "Pavimento Flexible",
             detalle_ip_base = (
                 f"IP = {ip:g}% (máx. {ip_max_base}% a {etiqueta_altitud}, CE.010 §1.5.7 "
                 "\"Requisito de base y sub base en vías urbanas\"; EG-2013 Tabla 403-04 "
-                "-- ámbito rural -- exige en cambio MÍNIMO 2% a esta altitud, divergencia "
+                "(ámbito rural) exige en cambio MÍNIMO 2% a esta altitud, divergencia "
                 "real entre normas, no error de lectura).")
             filas.append({
-                "capa": "Base granular — Índice de Plasticidad (agregado fino)",
+                "capa": "Base granular: Índice de Plasticidad (agregado fino)",
                 "cumple": cumple_ip_base,
                 "detalle": detalle_ip_base,
             })
@@ -845,7 +853,7 @@ REFERENCIAS_APA7 = [
 
 TEXTO_ATENCION_CALICATAS = (
     "Atención ingeniero: antes de ejecutar los ensayos de laboratorio, defina con cuidado "
-    "la profundidad y el número de calicatas -- ambos determinan cuántos ensayos de CBR "
+    "la profundidad y el número de calicatas, ambos determinan cuántos ensayos de CBR "
     "deberá realizar. Ver el detalle exacto en la Sección 3 (Exploración de suelos)."
 )
 
@@ -869,7 +877,7 @@ def texto_recomendacion_exploracion(imda_veh_dia: float, carriles_por_sentido: i
     if ensayos_cbr_calc.get("verificado") and "ensayos_cbr_estimados" in ensayos_cbr_calc:
         frase_cbr = (f", de las cuales <b>{ensayos_cbr_calc['ensayos_cbr_estimados']} deben "
                       f"llevar el ensayo completo de CBR</b> de laboratorio (a razón de 1 CBR "
-                      f"cada {ensayos_cbr_calc['frecuencia_km']:g} km) -- no todas las "
+                      f"cada {ensayos_cbr_calc['frecuencia_km']:g} km), no todas las "
                       "calicatas de exploración requieren CBR completo, pero sí deben "
                       "registrarse y clasificarse todas")
     else:
@@ -908,7 +916,7 @@ def texto_recomendacion_gradacion(proposito: str, tipo_proyecto: str, cbr: float
         "En zonas de altitud elevada, un material con más finos resulta perjudicial porque "
         "retiene más humedad y queda más expuesto al daño por heladas (ciclos de hielo-"
         "deshielo que fisuran la capa); por eso la Gradación 'A' exige una curva más gruesa, "
-        "con mayor proporción de grava -- la grava aporta más resistencia y drena mejor, "
+        "con mayor proporción de grava, la grava aporta más resistencia y drena mejor, "
         "reduciendo ese riesgo. En altitudes menores a 3000 msnm ese riesgo de helada no "
         "aplica, por lo que se admite una curva más fina (Gradación 'B')."
         if zona_alta else
@@ -999,16 +1007,16 @@ def categoria_mtc(cbr: float) -> str:
     RD N 10-2014-MTC/14 -- umbrales y nombres oficiales actualizados
      contra el PDF oficial de esa version."""
     if cbr < 3:
-        return "S0 (< 3%) -- Subrasante Inadecuada"
+        return "S0 (< 3%): Subrasante Inadecuada"
     if cbr < 6:
-        return "S1 (3% – 6%) -- Subrasante Insuficiente"
+        return "S1 (3% a 6%): Subrasante Insuficiente"
     if cbr < 10:
-        return "S2 (6% – 10%) -- Subrasante Regular"
+        return "S2 (6% a 10%): Subrasante Regular"
     if cbr < 20:
-        return "S3 (10% – 20%) -- Subrasante Buena"
+        return "S3 (10% a 20%): Subrasante Buena"
     if cbr < 30:
-        return "S4 (20% – 30%) -- Subrasante Muy Buena"
-    return "S5 (≥ 30%) -- Subrasante Excelente"
+        return "S4 (20% a 30%): Subrasante Muy Buena"
+    return "S5 (≥ 30%): Subrasante Excelente"
 
 
 def es_s0_o_s1(categoria: str) -> str | None:
@@ -1028,7 +1036,7 @@ def chequear_extrapolacion(valores: dict, rangos: dict) -> list[str]:
         if v < r["p05"] or v > r["p95"]:
             avisos.append(
                 f"{ETIQUETAS[c]} = {v:g} está fuera del rango típico de datos con los "
-                f"que se entrenó el modelo (p05–p95: {r['p05']:.2f} – {r['p95']:.2f}). "
+                f"que se entrenó el modelo (p05 a p95: {r['p05']:.2f} a {r['p95']:.2f}). "
                 f"La predicción en esta zona es menos confiable (extrapolación)."
             )
     return avisos

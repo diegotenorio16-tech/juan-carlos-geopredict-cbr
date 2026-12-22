@@ -52,7 +52,7 @@ Estas cifras saldrán de la base completa, que no se publica; con el ejemplo sin
 ## Disponibilidad
 
 - **Se publica:** el código (MIT), un **ejemplo sintético** (`data/ejemplo_sintetico_cbr.csv`) y los scripts de análisis.
-- **No se publica:** los datos originales, porque son de terceros (expedientes técnicos y tesis). Deben consultarse en sus fuentes originales, la tabla de procedencia por fuente se publicará en `PROCEDENCIA_DATOS.md`.
+- **No se publica:** los datos originales, porque son de terceros (expedientes técnicos y tesis). Deben consultarse en sus fuentes originales. La tabla de procedencia por fuente está en `PROCEDENCIA_DATOS.md`.
 - **No se publican los modelos entrenados** ni ejecutables ni informes PDF.
 - No se distribuye ejecutable: PyQt5 es GPL v3 o licencia comercial, y un binario que lo empaquete debe cumplir esa licencia. Solo se publica el código fuente.
 
@@ -96,7 +96,7 @@ code/geopredict_cbr/          app/ (cbr_core), afirmado/, dosificacion/, pyqt5/ 
 code/analysis/                validación por proyecto, optimizadores, comparación, entrenamiento
 validacion/                   cifras de validación del Random Forest (CSV y JSON agregados, sin datos de terceros)
 USO.md                        manual breve con ejemplo de entrada y salida
-PROCEDENCIA_DATOS.md          procedencia de las fuentes de datos (la tabla por fuente se publicará)
+PROCEDENCIA_DATOS.md          procedencia de las fuentes de datos (tabla por fuente y por grupo de fuentes)
 LIMITACIONES_CONOCIDAS.md     limitaciones y puntos sin resolver
 MANIFIESTO.md                 archivos con tamaño y SHA-256
 ```

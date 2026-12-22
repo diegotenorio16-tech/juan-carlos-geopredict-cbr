@@ -35,13 +35,13 @@ AASHTO A-4(3) | SUCS CL | Departamento Ayacucho | 2750 msnm | Pavimento Flexible
 === SALIDA ===
 Region usada por el modelo: Ayacucho | GI = 3
 CBR al 95 % de la MDS (modelo principal): 15.26 %
-Categoria MTC: S3 (10% – 20%) -- Subrasante Buena
+Categoria MTC: S3 (10% a 20%): Subrasante Buena
 Verificacion cruzada (MLP): 16.83 %
 CBR al 100 % de la MDS (segundo modelo): 21.51 %
 Avisos de extrapolacion: ninguno
 
 Texto de accion segun categoria:
-Subrasante aceptable para el diseño directo del pavimento según su categoría (ver cuadro). No se evalúa aquí su aptitud como material de sub-base/base (requiere CBR ≥ 40% y otros criterios -- ver Etapa 7).
+Subrasante aceptable para el diseño directo del pavimento según su categoría (ver cuadro). No se evalúa aquí su aptitud como material de sub-base/base (requiere CBR ≥ 40% y otros criterios, ver Etapa 7).
 
 Texto obligatorio de limitacion:
 Este software es una herramienta de apoyo, no un sustituto del ensayo de laboratorio de CBR. La predicción es menos confiable en suelos muy pobres (CBR por debajo de 6%, categorías S0/S1). Ante un proyecto crítico, se debe confirmar siempre con el ensayo físico de CBR.
@@ -50,13 +50,13 @@ Este software es una herramienta de apoyo, no un sustituto del ensayo de laborat
 
 Material inventado A (cumple LL, IP y CBR): CBR100 = 45 %, LL = 21 %, IP = 3.5 %, 3500 msnm, flexible
   [CUMPLE] Sub-base granular: CBR ≥ 40% (EG-2013 Tabla 402-02: pavimento flexible, norma primaria (coincide con NTP 339.145:1999 y con CE.010 Pavimentos Urbanos Tabla 5 para el caso urbano)).
-  [CUMPLE] Sub-base granular — Índice de Plasticidad: IP = 3.5% (máx. 4% a 3500 msnm (≥3000 msnm), EG-2013 Tabla 402-02).
-  [CUMPLE] Sub-base granular — Límite Líquido: LL = 21% (máx. 25% en ambas altitudes, EG-2013 Tabla 402-02).
+  [CUMPLE] Sub-base granular: Índice de Plasticidad: IP = 3.5% (máx. 4% a 3500 msnm (≥3000 msnm), EG-2013 Tabla 402-02).
+  [CUMPLE] Sub-base granular: Límite Líquido: LL = 21% (máx. 25% en ambas altitudes, EG-2013 Tabla 402-02).
 
 Material inventado B (no cumple solo por IP): CBR100 = 80 %, LL = 21 %, IP = 9 %, 3500 msnm, flexible
   [CUMPLE] Sub-base granular: CBR ≥ 40% (EG-2013 Tabla 402-02: pavimento flexible, norma primaria (coincide con NTP 339.145:1999 y con CE.010 Pavimentos Urbanos Tabla 5 para el caso urbano)).
-  [NO CUMPLE] Sub-base granular — Índice de Plasticidad: IP = 9% (máx. 4% a 3500 msnm (≥3000 msnm), EG-2013 Tabla 402-02).
-  [CUMPLE] Sub-base granular — Límite Líquido: LL = 21% (máx. 25% en ambas altitudes, EG-2013 Tabla 402-02).
+  [NO CUMPLE] Sub-base granular: Índice de Plasticidad: IP = 9% (máx. 4% a 3500 msnm (≥3000 msnm), EG-2013 Tabla 402-02).
+  [CUMPLE] Sub-base granular: Límite Líquido: LL = 21% (máx. 25% en ambas altitudes, EG-2013 Tabla 402-02).
 ```
 Los materiales A y B son valores inventados que ilustran las reglas de aptitud de sub-base; no vienen de ningún expediente. La salida del modelo es la de un modelo sintético: no tiene validez de ingeniería. Las cifras de los casos «mediano», «P90» y «máximo» de la sección 4 (errores de 4,48, 15,16 y 64,61 puntos) son del modelo anterior (Gradient Boosting) y no se recalcularon con Random Forest; sí se recalcularon los casos de requisito (ids 1364 y 274, ver sección 4).
 

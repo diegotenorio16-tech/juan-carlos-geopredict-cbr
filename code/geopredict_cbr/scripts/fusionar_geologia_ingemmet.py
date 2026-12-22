@@ -116,7 +116,7 @@ def main():
         # una hoja extraida en disco a la vez.
 
     if not partes:
-        print("Ninguno de los zips tenia geolXXx_p.shp -- revisar estructura.")
+        print("Ninguno de los zips tenia geolXXx_p.shp, revisar estructura.")
         return
 
     fusion = pd.concat(partes, ignore_index=True)

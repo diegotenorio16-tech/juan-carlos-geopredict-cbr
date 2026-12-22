@@ -87,7 +87,7 @@ def importar_plantilla_excel(ruta) -> dict:
 
     if "GRA" not in wb.sheetnames:
         raise ValueError(
-            "El archivo no tiene una hoja 'GRA' -- se espera el mismo formato "
+            "El archivo no tiene una hoja 'GRA', se espera el mismo formato "
             "que la plantilla '1.ENSAYO DE (GRANULOMETRIA) Y LIMITES DE "
             "CONSISTENCIA.xlsx'.")
     ws_gra = wb["GRA"]

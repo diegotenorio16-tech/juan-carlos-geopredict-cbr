@@ -128,7 +128,7 @@ def litologia_en_punto(lat: float, lon: float) -> dict | None:
     if es_area_urbana:
         return {
             "simbolo": "-", "unidad": "Ciudad / Pueblo",
-            "descripcion": "Área urbana -- INGEMMET no mapea el detalle geológico bajo la "
+            "descripcion": "Área urbana, INGEMMET no mapea el detalle geológico bajo la "
                             "ciudad (convención cartográfica), no porque no exista litología "
                             "real debajo. Para el dato real, consulte un punto cercano fuera "
                             "del casco urbano denso.",

@@ -370,7 +370,7 @@ def optimizar_dosificacion(
 
 def imprimir_reporte(resultado: ResultadoMezcla, capa: str, altitud_msnm: float):
     print("=" * 70)
-    print(f"DOSIFICACION OPTIMA -- capa: {capa.upper()}  |  altitud: {altitud_msnm} msnm")
+    print(f"DOSIFICACION OPTIMA, capa: {capa.upper()}  |  altitud: {altitud_msnm} msnm")
     print(f"Gradacion objetivo usada: {resultado.gradacion_objetivo}")
     print("-" * 70)
     print("Proporciones:")

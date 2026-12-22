@@ -280,7 +280,7 @@ def _figura_seccion_afirmado(espesor_mm: float):
     ax.set_ylim(-0.08, max(alto_subrasante_m + espesor_m + 0.25, 0.9))
     ax.set_aspect("equal")
     ax.axis("off")
-    ax.set_title("Sección transversal esquemática (NAASRA) — a escala real",
+    ax.set_title("Sección transversal esquemática (NAASRA), a escala real",
                  fontsize=10, fontweight="bold", color="#15223d")
     fig.tight_layout()
     return fig
@@ -527,7 +527,7 @@ class Etapa1Proyecto(QWidget):
         lbl_utm_nota = QLabel(
             "Si ingresa Este/Norte, el mapa usa ese punto EXACTO del proyecto "
             "(ej. el punto de la calicata/CBR) en vez del centro del distrito "
-            "-- útil para correlacionar la litología real por coordenada.")
+            "y sirve para correlacionar la litología real por coordenada.")
         lbl_utm_nota.setWordWrap(True)
         lbl_utm_nota.setStyleSheet("color:#8b96ab; font-size:8pt;")
         form.addRow("", lbl_utm_nota)
@@ -564,7 +564,7 @@ class Etapa1Proyecto(QWidget):
 
         gb_litologia = QGroupBox("Información litológica")
         v_lito = QVBoxLayout()
-        self.lbl_hoja_litologia = QLabel("Cuadrante / carta geológica (INGEMMET 1:50,000): —")
+        self.lbl_hoja_litologia = QLabel("Cuadrante / carta geológica (INGEMMET 1:50,000): sin dato")
         self.lbl_hoja_litologia.setStyleSheet(
             "color:#e0b355; font-weight:700; font-size:9pt; padding-bottom:4px;")
         v_lito.addWidget(self.lbl_hoja_litologia)
@@ -626,34 +626,34 @@ class Etapa1Proyecto(QWidget):
         try:
             info = litologia.litologia_en_punto(lat, lon)
         except Exception as ex:
-            self.lbl_hoja_litologia.setText("Cuadrante / carta geológica (INGEMMET 1:50,000): —")
+            self.lbl_hoja_litologia.setText("Cuadrante / carta geológica (INGEMMET 1:50,000): sin dato")
             self._llenar_fila_litologia("-", "-", f"No se pudo consultar litología: {ex}")
             self.lbl_nota_litologia.setText("")
             return
         if info is None:
-            self.lbl_hoja_litologia.setText("Cuadrante / carta geológica (INGEMMET 1:50,000): —")
+            self.lbl_hoja_litologia.setText("Cuadrante / carta geológica (INGEMMET 1:50,000): sin dato")
             self._llenar_fila_litologia(
                 "-", "-", "Sin dato en este punto exacto (fuera de cobertura descargada, "
                 "o es casco urbano sin litología mapeada).")
             self.lbl_nota_litologia.setText(
-                "Dato informativo -- NO es un input del modelo de predicción de CBR.")
+                "Dato informativo, NO es un input del modelo de predicción de CBR.")
         else:
             descripcion = info["descripcion"].rstrip(". ")
             self.lbl_hoja_litologia.setText(
                 f"Cuadrante / carta geológica (INGEMMET 1:50,000): hoja <b>{info['hoja']}</b> "
-                f"-- período {info['periodo']}")
+                f"(período {info['periodo']})")
             self._llenar_fila_litologia(info["unidad"], info["simbolo"], descripcion, info["color"])
             if info.get("color_verificado"):
                 self.lbl_nota_litologia.setText(
                     "✅ Color y descripción verificados contra la leyenda oficial impresa "
-                    "de INGEMMET para este símbolo. Dato informativo de contexto -- NO es "
+                    "de INGEMMET para este símbolo. Dato informativo de contexto, NO es "
                     "un input del modelo de predicción de CBR.")
             else:
                 self.lbl_nota_litologia.setText(
                     "⚠️ Color referencial por período geológico (escala internacional ICS), "
                     "AÚN NO verificado contra la leyenda oficial impresa de esta hoja para "
-                    "este símbolo específico -- el shapefile de INGEMMET no trae el color "
-                    "de impresión. Dato informativo de contexto -- NO es un input del "
+                    "este símbolo específico, el shapefile de INGEMMET no trae el color "
+                    "de impresión. Dato informativo de contexto, NO es un input del "
                     "modelo de predicción de CBR.")
 
     def _mostrar_mapa(self):
@@ -842,7 +842,7 @@ class Etapa2Suelo(QWidget):
             if codigo not in categorias_entrenadas:
                 self.sucs_combo.setItemData(
                     i, "Sin categoría propia en el modelo (<15 muestras de "
-                       "entrenamiento) -- se agrupa como \"Otro_SUCS\" al predecir.",
+                       "entrenamiento), se agrupa como \"Otro_SUCS\" al predecir.",
                     Qt.ToolTipRole)
         self.sucs_combo.setCurrentText("Desconocido")
         self.aashto_edit = QLineEdit()
@@ -880,7 +880,7 @@ class Etapa2Suelo(QWidget):
             self.lbl_arena.setText(
                 f"⚠️ Arena = 100% − Grava − Finos = <b>{arena:.1f}%</b> (negativa). "
                 f"Grava ({grava:.1f}%) + Finos ({finos:.1f}%) = {grava + finos:.1f}%, "
-                "suman más del 100% -- revise los valores ingresados.")
+                "suman más del 100%, revise los valores ingresados.")
             self.lbl_arena.setStyleSheet(
                 "font-size:8.5pt; padding-top:4px; color:#f85149; font-weight:700;")
         else:
@@ -894,7 +894,7 @@ class Etapa2Suelo(QWidget):
         if lp < 0:
             self.lbl_lp.setText(
                 f"⚠️ LP = LL − IP = <b>{lp:.1f}%</b> (negativo). "
-                f"IP ({ip:.1f}%) no puede ser mayor que LL ({ll:.1f}%) -- revise los valores.")
+                f"IP ({ip:.1f}%) no puede ser mayor que LL ({ll:.1f}%), revise los valores.")
             self.lbl_lp.setStyleSheet(
                 "font-size:8.5pt; padding-top:4px; color:#f85149; font-weight:700;")
         else:
@@ -920,7 +920,7 @@ class Etapa2Suelo(QWidget):
                 self, "Sugerencia no aplicable",
                 "Para suelos granulares (Finos ≤ 35%) el software no puede calcular el "
                 "subgrupo AASHTO exacto (requiere % pasante malla N°10 y N°40, que no son "
-                "datos de entrada de este software) -- ingrese el código manualmente si lo "
+                "datos de entrada de este software), ingrese el código manualmente si lo "
                 "conoce del ensayo de laboratorio.")
             return
         self.aashto_edit.setText(sugerido)
@@ -938,7 +938,7 @@ class CajaResultado(QFrame):
         t = QLabel(titulo)
         t.setStyleSheet("font-weight:700; font-size:10.5pt;")
         v.addWidget(t)
-        self.valor = QLabel("—")
+        self.valor = QLabel("-")
         self.valor.setStyleSheet("font-family:'Consolas'; font-size:17pt; font-weight:700;")
         v.addWidget(self.valor)
         self.detalle = QLabel()
@@ -1049,7 +1049,7 @@ def construir_tabla_requisitos(info: dict, cbr_eval: float | None,
     v.addWidget(tabla)
     if altitud is not None:
         lbl_alt = QLabel(
-            f"Altitud del proyecto: {altitud:g} msnm -- columna aplicable resaltada: "
+            f"Altitud del proyecto: {altitud:g} msnm, columna aplicable resaltada: "
             f"{'≥3000 msnm' if zona_alta else '<3000 msnm'}.")
         lbl_alt.setStyleSheet("color:#e0b355; font-size:7.8pt; font-weight:600;")
         v.addWidget(lbl_alt)
@@ -1126,14 +1126,14 @@ class Etapa4Prediccion(QWidget):
         lay.addWidget(self.lbl_cual_es_principal)
 
         self.btn_ir_dosificacion = QPushButton(
-            "✅ CBR@100% califica como cantera potencial -- Ir a Etapa 7 (Dosificación)")
+            "✅ CBR@100% califica como cantera potencial. Ir a Etapa 7 (Dosificación)")
         self.btn_ir_dosificacion.setObjectName("secundario")
         self.btn_ir_dosificacion.setVisible(False)
         self.btn_ir_dosificacion.clicked.connect(self.irADosificacion.emit)
         lay.addWidget(self.btn_ir_dosificacion)
 
         cols2 = QHBoxLayout()
-        self.caja_mlp = CajaResultado("VERIFICACIÓN CRUZADA AUTOMÁTICA -- MLP (64,32)")
+        self.caja_mlp = CajaResultado("VERIFICACIÓN CRUZADA AUTOMÁTICA: MLP (64,32)")
         self.caja_mlp.setVisible(False)
         cols2.addWidget(self.caja_mlp, 1)
         lay.addLayout(cols2)
@@ -1145,7 +1145,7 @@ class Etapa4Prediccion(QWidget):
         self.lbl_restriccion.setVisible(False)
         lay.addWidget(self.lbl_restriccion)
 
-        gb_cuadro = QGroupBox("Cuadro 4.11 — Categorías de Subrasante (MTC)")
+        gb_cuadro = QGroupBox("Cuadro 4.11: Categorías de Subrasante (MTC)")
         v_cuadro = QVBoxLayout()
         self.lbl_accion_categoria = QLabel()
         self.lbl_accion_categoria.setWordWrap(True)
@@ -1189,7 +1189,7 @@ class Etapa4Prediccion(QWidget):
         self.lbl_gi = QLabel()
 
         self.gb_requisitos_cantera = QGroupBox(
-            "Requisitos de calidad -- Sub-base / Base / Afirmado granular")
+            "Requisitos de calidad: Sub-base / Base / Afirmado granular")
         self.gb_requisitos_cantera.setVisible(False)
         v_req = QVBoxLayout()
         self.v_tablas_requisitos = QVBoxLayout()
@@ -1304,12 +1304,12 @@ class Etapa4Prediccion(QWidget):
                 color_100)
             if proposito.startswith("Material de cantera"):
                 self.lbl_cual_es_principal.setText(
-                    "👉 Propósito seleccionado: material de cantera -- el valor relevante para "
+                    "👉 Propósito seleccionado: material de cantera, el valor relevante para "
                     "verificar sub-base/base (umbrales 30/40/80/100%) es el de la derecha (CBR@100%), "
                     "no el de la izquierda.")
             else:
                 self.lbl_cual_es_principal.setText(
-                    "👉 Propósito seleccionado: subrasante -- el valor relevante para el diseño "
+                    "👉 Propósito seleccionado: subrasante, el valor relevante para el diseño "
                     "directo del pavimento es el de la izquierda (CBR@95%, Manual de Carreteras RD 10-2014, pág. 35).")
             self.btn_ir_dosificacion.setVisible(cbr_100 >= 30)
         else:
@@ -1382,13 +1382,13 @@ class Etapa5Limitaciones(QWidget):
             "Gráfico de paridad (CBR medido vs. predicho) sobre todas las predicciones "
             "LOGO-CV. A la derecha, el cuadro de métricas oficial del modelo y dos "
             "comparaciones de referencia frente a formas de inflar artificialmente el "
-            "R² -- ninguna de las dos reemplaza al modelo oficial.")
+            "R², ninguna de las dos reemplaza al modelo oficial.")
         lbl_grafico.setWordWrap(True)
         v3.addWidget(lbl_grafico)
 
         cols_graf = QHBoxLayout()
         col_g1 = QVBoxLayout()
-        lbl_g1 = QLabel("Gráfico 1 — Paridad medido vs. predicho")
+        lbl_g1 = QLabel("Gráfico 1: Paridad medido vs. predicho")
         lbl_g1.setStyleSheet("color:#e0b355; font-weight:700;")
         col_g1.addWidget(lbl_g1)
         img_paridad = QLabel()
@@ -1410,6 +1410,7 @@ class Etapa5Limitaciones(QWidget):
         col_res.addWidget(lbl_res_titulo)
 
         lbl_metricas = QLabel(
+            ("DEMOSTRACIÓN (datos sintéticos)\n" if cbr_core.ES_DEMOSTRACION else "") +
             f"{cbr_core.nombre_modelo_principal(con_clase=True)} oficial\n"
             f"LOGO-CV, N = {cbr_core.N_NACIONAL_GB}\n"
             f"R² = {cbr_core.fmt(cbr_core.R2_NACIONAL_GB)}\n"
@@ -1585,7 +1586,7 @@ class Etapa6Reporte(QWidget):
         texto_preview = (
             f"GEOPREDICT CBR\n\nProyecto: {e.proyecto.get('nombre')}\n"
             f"Alcance: {e.alcance_nombre}\n\n"
-            f"CBR principal ({cbr_core.nombre_modelo_principal()}): {pr.get('gb', 0):.1f} % -- Categoría: {pr.get('categoria')}\n"
+            f"CBR principal ({cbr_core.nombre_modelo_principal()}): {pr.get('gb', 0):.1f} %, Categoría: {pr.get('categoria')}\n"
         )
         if pr.get("mlp") is not None:
             texto_preview += f"CBR verificación cruzada (MLP): {pr['mlp']:.1f} %\n"
@@ -1629,7 +1630,7 @@ class Etapa7Afirmado(QWidget):
             "Diseño de espesor de afirmado (pavimento no pavimentado) por el "
             "<b>método NAASRA</b> (National Association of Australian State Road "
             "Authorities, hoy AUSTROADS), adoptado por el Manual de Carreteras del "
-            "MTC -- Cap. 11 'Afirmado', sección 11.2. Válido para subrasantes con "
+            "MTC, Cap. 11 'Afirmado', sección 11.2. Válido para subrasantes con "
             "CBR mayor a 6% y tráfico de hasta 300,000 EE. La fórmula y su fuente se "
             "indican al pie de esta pantalla.")
         info.setWordWrap(True)
@@ -1702,7 +1703,7 @@ class Etapa7Afirmado(QWidget):
         color = "rojo" if resultado.advertencias and resultado.cbr < 6 else (
             "amarillo" if resultado.advertencias else "verde")
         self.caja_resultado.actualizar(
-            f"{resultado.espesor_diseno_mm:.0f} mm",
+            f"{resultado.espesor_diseno_mm:.0f} mm" + (" (referencial)" if resultado.referencial else ""),
             f"CBR = {resultado.cbr:.1f}% · EE = {resultado.ee:,.0f} "
             f"· Espesor de fórmula sin acotar = {resultado.espesor_formula_mm:.1f} mm",
             color)
@@ -1764,7 +1765,7 @@ class _TablaCurva(QWidget):
         lbl_och_nota = QLabel(
             "OCH/MDS vienen con un valor TÍPICO de referencia precargado (según sea cantera "
             "granular o ligante arcilloso) para que la estimación de CBR de la mezcla "
-            "funcione de inmediato -- reemplácelos por el dato real de su ensayo Proctor en "
+            "funcione de inmediato, reemplácelos por el dato real de su ensayo Proctor en "
             "cuanto lo tenga, son solo un punto de partida aproximado, no un dato medido. "
             "Póngalos en 0 si prefiere que el software solo verifique granulometría y "
             "plasticidad, sin estimar CBR.")
@@ -1835,25 +1836,25 @@ class Etapa8Dosificacion(QWidget):
         lay.addWidget(titulo_metodologia)
 
         info = QLabel(
-            "<b>Paso 1:</b> ensaye la cantera candidata SOLA (sin mezclar) -- el software "
+            "<b>Paso 1:</b> ensaye la cantera candidata SOLA (sin mezclar), el software "
             "revisa granulometría Y plasticidad (LL/IP) juntas, probando si algún corte de "
             "zarandeo/cribado ya cumple el huso MTC. Si CUMPLE, esa cantera ya sirve tal cual "
             "y no necesita combinarla con nada más.<br>"
             "<b>Paso 2:</b> solo si el Paso 1 no cumple (o si ya sabe que necesita corregir la "
-            "plasticidad), combínela con un ligante -- el software calcula la proporción "
+            "plasticidad), combínela con un ligante, el software calcula la proporción "
             "óptima automáticamente y estima el CBR resultante.")
         info.setWordWrap(True)
         info.setStyleSheet("color:#c9cfdb; font-size:9.5pt; padding:6px;")
         lay.addWidget(info)
 
         info_gradacion = QLabel(
-            "💡 Guía de criterio del proyectista (NO es una regla normativa explícita -- "
+            "💡 Guía de criterio del proyectista (NO es una regla normativa explícita, "
             "revisado en EG-2013 §402, no existe una tabla que vincule Gradación con tráfico): "
             "las Gradaciones A y B tienen tamaño máximo mayor (hasta 2\") y son más gruesas, lo "
             "que les da mayor capacidad de soporte; por eso en la práctica se prefieren para "
             "vías de mayor tránsito, mientras que C y D (más finas) suelen usarse en vías de "
             "menor tránsito. La norma deja esta elección a los \"documentos del Proyecto\", "
-            "aprobados por el Supervisor -- esto es orientación, no un requisito obligatorio.")
+            "aprobados por el Supervisor, esto es orientación, no un requisito obligatorio.")
         info_gradacion.setWordWrap(True)
         info_gradacion.setStyleSheet(
             "color:#8b96ab; font-size:8pt; font-style:italic; padding:4px;")
@@ -1866,7 +1867,7 @@ class Etapa8Dosificacion(QWidget):
             "exige un CBR mínimo distinto según si va a ser sub-base o base, y según el tipo "
             "de vía. Este botón toma el CBR YA calculado (de la Etapa 3, o el de la mezcla si "
             "marca la casilla de abajo) y le dice directamente \"CUMPLE\" o \"NO CUMPLE\" para "
-            "cada capa -- así sabe de inmediato si esa cantera sirve, antes de gastar en el "
+            "cada capa, así sabe de inmediato si esa cantera sirve, antes de gastar en el "
             "ensayo de laboratorio.")
         lbl_aptitud_nota.setWordWrap(True)
         lbl_aptitud_nota.setStyleSheet("color:#8b96ab; font-size:8pt; padding-bottom:4px;")
@@ -1897,7 +1898,7 @@ class Etapa8Dosificacion(QWidget):
         lay.addWidget(gb_capa)
 
         # --------------------------- PASO 1 ---------------------------
-        lay.addWidget(QLabel('<b style="color:#e0b355;">PASO 1 — Cantera sola (zarandeo)</b>'))
+        lay.addWidget(QLabel('<b style="color:#e0b355;">PASO 1: Cantera sola (zarandeo)</b>'))
         self.tabla_cantera = _TablaCurva(
             "Material de cantera candidato (curva granulométrica + LL/LP)",
             {"2\"": 100.0, "1 1/2\"": 95.0, "1\"": 80.0, "3/4\"": 65.0,
@@ -1920,7 +1921,7 @@ class Etapa8Dosificacion(QWidget):
         # cantera con un ligante (p.ej. para corregir IP), sin necesidad de
         # primero "demostrar" que la cantera sola no cumple -- a requisito de
         # el proyecto.
-        self.gb_paso2 = QGroupBox("PASO 2 — Dosificación (combinación lineal + búsqueda exhaustiva) + predicción del CBR")
+        self.gb_paso2 = QGroupBox("PASO 2: Dosificación (combinación lineal + búsqueda exhaustiva) + predicción del CBR")
         lay_p2 = QVBoxLayout()
         lbl_metodologia = QLabel(
             "Metodología: la curva granulométrica de la mezcla se calcula por promedio "
@@ -1990,7 +1991,7 @@ class Etapa8Dosificacion(QWidget):
         pred = self.estado.prediccion
         if not usar_mezcla and (not pred or "cbr_100" not in pred):
             lbl_na = QLabel(
-                "ℹ️ No hay un CBR@100% disponible todavía -- primero prediga en la Etapa 3 "
+                "ℹ️ No hay un CBR@100% disponible todavía, primero prediga en la Etapa 3 "
                 "con alcance Nacional (el CBR@100% no existe en modo regional), o calcule "
                 "primero la dosificación en el Paso 2 con OCH/MDS para usar el CBR de la "
                 "mezcla en su lugar.")
@@ -2006,7 +2007,7 @@ class Etapa8Dosificacion(QWidget):
                 f"(no el de la Etapa 3): <b>{cbr_100:.1f}%</b>. Mismo umbral normativo que "
                 "abajo (varía por capa y tipo de vía, no es 100% fijo): sub-base ≥30% "
                 "(pavimento rígido) / ≥40% (flexible); base ≥80% (vías locales/colectoras) / "
-                "≥100% (arteriales/expresas). Recuerde que este CBR es solo de cribado -- "
+                "≥100% (arteriales/expresas). Recuerde que este CBR es solo de cribado, "
                 "antes de aprobar la cantera, verifíquelo con el ensayo físico de CBR de la "
                 "mezcla real. ⚠️ El modelo base se entrenó con suelos de calicata, no con "
                 "material de cantera.")
@@ -2015,11 +2016,11 @@ class Etapa8Dosificacion(QWidget):
             meta_100 = pred["meta_100"]
             lbl_100 = QLabel(
                 f"📐 La norma exige medir el CBR de cantera compactado al <b>100% de la MDS</b> "
-                "(Tabla 402-02 EG-2013, nota 1) para evaluar sub-base/base -- por eso se usa este "
+                "(Tabla 402-02 EG-2013, nota 1) para evaluar sub-base/base, por eso se usa este "
                 "modelo aparte, entrenado con CBR@100% y no con el CBR@95% de subrasante. El "
                 "UMBRAL que debe cumplir varía por capa y tipo de vía (no es 100% fijo): sub-base "
                 "≥30% (pavimento rígido) / ≥40% (flexible); base ≥80% (vías locales/colectoras) / "
-                "≥100% (arteriales/expresas) -- ver el detalle exacto en el cuadro de aptitud más "
+                "≥100% (arteriales/expresas), ver el detalle exacto en el cuadro de aptitud más "
                 f"abajo. Predicción del modelo CBR@100%: <b>{cbr_100:.1f}%</b>. "
                 f"⚠️ Validación menos robusta que el modelo principal: R² LOGO-CV = "
                 f"{meta_100['r2_validacion_logocv']:.3f} (IC95% "
@@ -2028,7 +2029,7 @@ class Etapa8Dosificacion(QWidget):
                 f"{meta_100['n_grupos_logo_validacion']} grupos LOGO-CV (menos que el modelo "
                 f"principal). Tratar como orientativo, no concluyente. ⚠️ Además, este modelo "
                 "se entrenó con suelos de CALICATA (subrasante natural), no con material de "
-                "CANTERA real -- la predicción extrapola fuera de su dominio de entrenamiento "
+                "CANTERA real, la predicción extrapola fuera de su dominio de entrenamiento "
                 "y no reemplaza el ensayo de CBR sobre la mezcla de cantera que efectivamente "
                 "se va a emplear.")
         lbl_100.setWordWrap(True)
@@ -2055,17 +2056,17 @@ class Etapa8Dosificacion(QWidget):
                     "ok" if fila_apt["cumple"] else "bad")
             pildora.setFixedWidth(90)
             fila_l.addWidget(pildora)
-            lbl = QLabel(f"<b>{fila_apt['capa']}</b> — {_html.escape(str(fila_apt['detalle']))}")
+            lbl = QLabel(f"<b>{fila_apt['capa']}</b>: {_html.escape(str(fila_apt['detalle']))}")
             lbl.setWordWrap(True)
             fila_l.addWidget(lbl, 1)
             self.v_aptitud.addWidget(fila_w)
 
         lbl_sep = QLabel("Restricciones adicionales NO VERIFICADAS por el modelo "
-                          "(🟡 -- no asumir que cumplen):")
+                          "(🟡, no asumir que cumplen):")
         lbl_sep.setStyleSheet("color:#e3b341; font-weight:600; padding-top:6px;")
         self.v_aptitud.addWidget(lbl_sep)
         for r in cbr_core.RESTRICCIONES_NO_VERIFICADAS:
-            lbl = QLabel(f"🟡 <b>{r['capa']}</b> -- {_html.escape(str(r['restriccion']))}: "
+            lbl = QLabel(f"🟡 <b>{r['capa']}</b>, {_html.escape(str(r['restriccion']))}: "
                          f"{_html.escape(str(r['detalle']))}")
             lbl.setStyleSheet("color:#f0d896; padding:2px;")
             lbl.setWordWrap(True)
@@ -2114,7 +2115,7 @@ class Etapa8Dosificacion(QWidget):
             else:
                 etiqueta = "CUMPLE" if f["cumple"] else "NO CUMPLE"
             partes.append(f"{f['capa']}: {etiqueta}")
-        return (f"<b>CBR estimado = {cbr:.1f}%</b> (tipo de proyecto: {tipo_proyecto}) -- "
+        return (f"<b>CBR estimado = {cbr:.1f}%</b> (tipo de proyecto: {tipo_proyecto}), "
                 + " · ".join(partes))
 
     def _mostrar_tablas_requisitos(self, contenedor: QVBoxLayout, cbr, ll, ip):
@@ -2207,7 +2208,7 @@ class Etapa8Dosificacion(QWidget):
             self.chk_usar_mezcla.setChecked(True)
             texto_cbr = (
                 f"<br>{self._texto_aptitud_cbr(cbr_100_mezcla, resultado.LL, resultado.IP)} "
-                "(CBR de screening con el modelo ML -- NO reemplaza el ensayo físico de CBR "
+                "(CBR de screening con el modelo ML, NO reemplaza el ensayo físico de CBR "
                 "de la mezcla real; marcado ya en \"Verificar aptitud\" arriba).")
         else:
             self._cbr_mezcla_estimado = None
@@ -2222,7 +2223,7 @@ class Etapa8Dosificacion(QWidget):
 
         self.caja_paso2.actualizar(
             f"Granulometría y plasticidad (Gradación {resultado.gradacion_objetivo})" +
-            (" — CUMPLEN" if resultado.cumple_norma_completa else " — NO CUMPLEN TOTALMENTE"),
+            (": CUMPLEN" if resultado.cumple_norma_completa else ": NO CUMPLEN TOTALMENTE"),
             f"<b>Proporción óptima:</b> {props}<br>"
             f"<b>Granulometría final de la mezcla (% que pasa):</b> {curva_txt}<br>"
             f"<b>LL mezcla:</b> {resultado.LL if resultado.LL is not None else 'N/A'} · "
@@ -2230,7 +2231,7 @@ class Etapa8Dosificacion(QWidget):
             f"{'; '.join(resultado.detalle_incumplimientos[:3]) if resultado.detalle_incumplimientos else 'sin incumplimientos'}"
             + ("<br><i>Si no cumple: si falla por IP alto, busque un ligante con MENOR IP (o "
                "reduzca su proporción); si falla por exceso/defecto de finos en algún tamiz, "
-               "pruebe un material 2 con una curva más gruesa o más fina según corresponda -- "
+               "pruebe un material 2 con una curva más gruesa o más fina según corresponda, "
                "el software no sugiere automáticamente qué cantera/ligante conseguir, pero el "
                "detalle de arriba le dice exactamente qué tamiz o parámetro está fallando.</i>"
                if not resultado.cumple_norma_completa else "")

@@ -59,12 +59,14 @@ class ResultadoNaasra:
     espesor_formula_mm: float
     espesor_diseno_mm: float
     advertencias: list
+    referencial: bool = False  # True si CBR < 6 %: la formula no es directamente aplicable
 
     def __str__(self) -> str:
         txt = (
             f"CBR subrasante = {self.cbr:.1f}%  |  EE diseno = {self.ee:,.0f}\n"
             f"Espesor (formula NAASRA, sin redondear) = {self.espesor_formula_mm:.1f} mm\n"
             f"Espesor de diseno recomendado            = {self.espesor_diseno_mm:.0f} mm"
+            + (" (REFERENCIAL)" if self.referencial else "")
         )
         if self.advertencias:
             txt += "\nAdvertencias:\n" + "\n".join(f"  - {a}" for a in self.advertencias)
@@ -171,6 +173,7 @@ def calcular_espesor_afirmado(cbr: float, ee: float) -> ResultadoNaasra:
         espesor_formula_mm=espesor_formula,
         espesor_diseno_mm=espesor_diseno,
         advertencias=advertencias,
+        referencial=cbr < CBR_MINIMO_VALIDO,
     )
 
 
@@ -182,7 +185,7 @@ def _demo():
         ("Via de acceso a cantera, subrasante buena, trafico alto", 25.0, 250_000),
     ]
     for nombre, cbr, ee in casos:
-        print(f"\n--- Caso: {nombre} ---")
+        print(f"\n=== Caso: {nombre} ===")
         resultado = calcular_espesor_afirmado(cbr, ee)
         print(resultado)
 

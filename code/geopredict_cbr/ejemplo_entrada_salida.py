@@ -3,7 +3,7 @@
 
 Llama al mismo nucleo de calculo que la interfaz (app/cbr_core.py) con un suelo de ejemplo
 tomado del CSV SINTETICO del repositorio. Requiere haber entrenado antes los modelos de
-demostracion (ver README.md, paso 3); sin la carpeta modelos/ no corre.
+demostracion (ver README.md, paso 1); sin la carpeta modelos/ no corre.
 
 Uso (desde la raiz del repositorio):
     py -3.11 -P code/geopredict_cbr/ejemplo_entrada_salida.py
@@ -19,7 +19,7 @@ sys.path.insert(0, str(AQUI / "app"))
 import cbr_core  # noqa: E402
 
 if not (cbr_core.MODELOS_DIR / "metadata_modelos.json").exists():
-    sys.exit("Falta la carpeta modelos/. Entrene los modelos de demostracion (README.md, paso 3).")
+    sys.exit("Falta la carpeta modelos/. Entrene los modelos de demostracion (README.md, paso 1).")
 
 rec = cbr_core.cargar_recursos_nacionales()
 meta = rec["metadata"]

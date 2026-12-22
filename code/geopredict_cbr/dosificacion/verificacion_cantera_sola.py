@@ -264,7 +264,7 @@ def evaluar_zarandeo_cantera_sola(
 
 def imprimir_reporte_zarandeo(resultado: ResultadoZarandeo):
     print("=" * 70)
-    print(f"PASO 1 -- VERIFICACION DE CANTERA SOLA (zarandeo)  |  capa: {resultado.capa.upper()}")
+    print(f"PASO 1, VERIFICACION DE CANTERA SOLA (zarandeo)  |  capa: {resultado.capa.upper()}")
     print("-" * 70)
     if resultado.cumple:
         corte_txt = (

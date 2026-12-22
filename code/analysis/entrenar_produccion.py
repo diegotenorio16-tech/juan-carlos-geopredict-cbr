@@ -243,6 +243,7 @@ meta = {
     "hbm_convergencia_con_advertencia": bool(adv),
     "rangos_confianza": rangos(df),   # nombre de campo conservado por compatibilidad: contiene los rangos de la base de entrenamiento
     "metricas_validacion": M,
+    "es_demostracion_sintetica": "sintetico" in os.path.basename(RUTA_BASE).lower(),
     "optimizacion": gan,
 }
 json.dump(meta, open(MOD / "metadata_modelos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2,

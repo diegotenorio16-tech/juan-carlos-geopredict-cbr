@@ -177,7 +177,7 @@ def generar_figura_mapa(departamento: str, provincia: str, distrito: str):
         ax.text(0.5, 0.5,
                  "No se encontró este distrito en el shapefile INEI 2023.\n"
                  "Verifique el nombre (departamento/provincia/distrito)\n"
-                 "ingresado en la Etapa 1 -- puede haber un error de tipeo.",
+                 "ingresado en la Etapa 1, puede haber un error de tipeo.",
                  ha="center", va="center", fontsize=9, color="#6b1f12",
                  transform=ax.transAxes, wrap=True)
         fig.tight_layout()
@@ -196,7 +196,7 @@ def generar_figura_mapa(departamento: str, provincia: str, distrito: str):
                 textcoords="offset points", ha="center", fontsize=8.5,
                 fontweight="bold", color=MARINO)
 
-    ax.set_title(f"{fila['DISTRITO'].strip()} — {fila['PROVINCIA'].strip()}, "
+    ax.set_title(f"{fila['DISTRITO'].strip()}, {fila['PROVINCIA'].strip()}, "
                   f"{fila['DEPARTAMEN'].strip()}\n(shapefile distrital INEI 2023)",
                   fontsize=9, color=MARINO, fontweight="bold")
     fig.tight_layout()
