@@ -1,8 +1,8 @@
 # MANIFIESTO de juan-carlos-geopredict-cbr
 
-Archivo, tamaño en bytes y SHA-256 (regenerado el 2026-12-22 en la copia REPO_RF_FINAL_v2, tras publicar la tabla de procedencia por tramos en PROCEDENCIA_DATOS.md (con Piura unida a «Otras regiones y corredores»), cambiar «tres expedientes» por «tres fuentes» y corregir el paso del mensaje de ejemplo_entrada_salida.py; antes, tras corregir rayas largas y guiones dobles visibles, celda cortada y numeración del PDF, rótulo DEMOSTRACIÓN de las métricas, distrito vacío y etiqueta «referencial» de NAASRA; el propio MANIFIESTO.md no se lista; no se listan `code/geopredict_cbr/modelos/`, `code/analysis/run/` ni `pruebas_v2/`, que son salidas de la prueba y no forman parte del repositorio). Los tamaños y hashes son los de los archivos con finales de línea LF, que es como Git los guarda; en un Windows con `core.autocrlf=true` el árbol de trabajo puede mostrar tamaños mayores en los archivos de texto.
+Archivo, tamaño en bytes y SHA-256 (regenerado el 2026-12-25 con script sobre el contenido que Git guarda, en la rama `base-limpia-2319`, tras reajustar el modelo del programa con la base limpia de 2319 ensayos y 246 proyectos: se actualizaron `README.md`, `USO.md`, `LIMITACIONES_CONOCIDAS.md`, `PROCEDENCIA_DATOS.md`, el comentario de cifras de `code/analysis/common.py` y las ocho tablas de `validacion/`, y se añadió `MODELO_REAJUSTADO_2026-12-25.md` con las huellas de los modelos, que no se publican; antes, el 2026-12-22, tras publicar la tabla de procedencia por tramos en PROCEDENCIA_DATOS.md (con Piura unida a «Otras regiones y corredores»), cambiar «tres expedientes» por «tres fuentes» y corregir el paso del mensaje de ejemplo_entrada_salida.py; el propio MANIFIESTO.md no se lista; no se listan `code/geopredict_cbr/modelos/`, `code/analysis/run/` ni `pruebas_v2/`, que son salidas de la prueba y no forman parte del repositorio). Los tamaños y hashes son los de los archivos con finales de línea LF, que es como Git los guarda; en un Windows con `core.autocrlf=true` el árbol de trabajo puede mostrar tamaños mayores en los archivos de texto.
 
-Total: 46 archivos, 0.46 MB. Mayor archivo: 0.12 MB (límite de GitHub: 100 MB).
+Total: 47 archivos, 0.47 MB. Mayor archivo: 0.12 MB (límite de GitHub: 100 MB).
 
 | Archivo | Bytes | SHA-256 |
 |---|---:|---|
@@ -10,11 +10,12 @@ Total: 46 archivos, 0.46 MB. Mayor archivo: 0.12 MB (límite de GitHub: 100 MB).
 | `ABRIR_GEOPREDICT_CBR.bat` | 219 | `e576f749081f1d7e721e85b7c98634aec1ae3a637a9a1ad8baa51a84a2249412` |
 | `CITATION.cff` | 3089 | `a87c194bd4cb9c03a360b3ed116d499799ba7d3c5d06201e4fd04f60053aaabb` |
 | `LICENSE` | 1097 | `faef7c32cc62f77d876c514272b87faf79cb3d20e2d22d98d10f5f0563a3e36c` |
-| `LIMITACIONES_CONOCIDAS.md` | 10756 | `092068c10068eb5a602aedc154a55af9e79c818fce685ae96736c129257f7860` |
-| `PROCEDENCIA_DATOS.md` | 38086 | `b51055faa38b644cdaf018733f9ec6bec76f900cf62a666f090be0210f75b242` |
-| `README.md` | 8974 | `f655430014c6a49d00a4832f436280a6d35b90a18c0185d369f3ae56af31d34b` |
-| `USO.md` | 7709 | `7c84c21326e7c3183a032bb534afb87e7f17c402b25d31bdcda273b3979a72b7` |
-| `code/analysis/common.py` | 5705 | `0a3dd4e0298b0f8cd62da7248cc6658306103ff38aa92d40bdae563ddef7bfc8` |
+| `LIMITACIONES_CONOCIDAS.md` | 11540 | `19621a3221372d67a16efee61bc9f9d98e803283eb84724120e6be53c36b0042` |
+| `MODELO_REAJUSTADO_2026-12-25.md` | 5460 | `7e6bbf1a14322cc8d9ed966b81110cc290c2753f06f8781194b4267a31b4d53e` |
+| `PROCEDENCIA_DATOS.md` | 38877 | `0a906ee730cf7a3530443cd39724dd91599506e80193a6b277dceab10abfb40f` |
+| `README.md` | 9462 | `f18ac3b15ee00bc03725c5a9089a43d5c48c9f97b5bd21a7676fe78b30e12c64` |
+| `USO.md` | 7716 | `fa31552ddc56001ef0206222a68e47716c634e89ef25931826ba3cf3c0596c89` |
+| `code/analysis/common.py` | 5712 | `ac86cdde0e4bcc228559f018ca8a16d0886ebd23e996baa4092a3c6faae74fc7` |
 | `code/analysis/comparacion_comun.py` | 810 | `2e30707384a4055fbabed471e571651b2a81140a8cb4954b9a9d0a11bfb8c8c8` |
 | `code/analysis/comparacion_entrena.py` | 4174 | `76cb09e35262fccb325db20446293fea1dd3b7078bbdd143a5999d6929956dc7` |
 | `code/analysis/comparacion_resumen.py` | 5549 | `2d16d91c6f75adeaa293af430881725a062915d55751f2af2212ba7dbfc3e44c` |
@@ -44,11 +45,11 @@ Total: 46 archivos, 0.46 MB. Mayor archivo: 0.12 MB (límite de GitHub: 100 MB).
 | `data/LEEME_EJEMPLO_SINTETICO.md` | 1118 | `0181c93cbe620ef0f4d544af1dbd1c5e89bf04fa19dba37795b397ac52afa49f` |
 | `data/ejemplo_sintetico_cbr.csv` | 25136 | `bc36360a7b2bc40962bc66cdd39ab8fe977651c7e48abd6a6a9a35f64c69a258` |
 | `requirements.txt` | 338 | `d4d870d4ab7364f885fa1e614c63701213d6a5aee89194ed0a1a6dda475c0ab6` |
-| `validacion/aciertos_por_categoria_95.csv` | 337 | `742b9651910d9689727eda7fa6a68d3bbd40059d62236a1d94c0d94683c57845` |
-| `validacion/error_por_categoria_95.csv` | 579 | `89993826b60e5edb0668a7e2c93feaa4d4d7a5711d769f8165bddc4716711131` |
-| `validacion/error_por_rango_100.csv` | 393 | `a2b4f8c75fa6d613e447872145fc4516c9f6939bdf4baf6d52837da7c345b2a7` |
-| `validacion/error_por_rango_95.csv` | 394 | `eb9ba4448f2c05284596e74d3e6356289ef6d13c55ebf3269d7db3f696d88754` |
-| `validacion/matriz_categorias_95.csv` | 141 | `140e48fe06434f75abda91d3d74cac3e47e172166a9d12f9e62c31935e22a160` |
-| `validacion/tabla_cumple_no_cumple_100.csv` | 518 | `34b5045b61da0414c1a85d92c06d6abb7b38f98726605f6fce203a90292cd8db` |
-| `validacion/tabla_cumple_no_cumple_95.csv` | 636 | `7cb05c4946b7712ce877329aa58f6bad6d7007d976e4af79c1d03eee469ada27` |
-| `validacion/validacion_RF.json` | 912 | `92244cb24b7d7b55cab6cf87e2486d0553f11a8749bbb54b78e665f97a5a8ba0` |
+| `validacion/aciertos_por_categoria_95.csv` | 341 | `64622a8d4dbbff137c3f65946b70e20f6bd51f3044b8c990cbb02510a118e17c` |
+| `validacion/error_por_categoria_95.csv` | 584 | `081cb6c462e435d59cc0c927725c78b64d1ccbd6b3226c7162a99c09e8ad35b1` |
+| `validacion/error_por_rango_100.csv` | 393 | `5aa6419f44bed598faa374edfa12279d452fa134984b9003019fa7d21089bd2a` |
+| `validacion/error_por_rango_95.csv` | 398 | `ba240ea03bb56c66ee19f8bdb4739266a6dc6bceb0974b1e00097aea996c6c3f` |
+| `validacion/matriz_categorias_95.csv` | 142 | `3da2c960d6d71925517dfea4fde0bc60de4414dbb01a49da1751ce83245cd8ad` |
+| `validacion/tabla_cumple_no_cumple_100.csv` | 518 | `f068cad680ecfff61cc517355791d5d1cce2e39290e087cf93000a27d785734e` |
+| `validacion/tabla_cumple_no_cumple_95.csv` | 637 | `353ed0fa28b947cbce20ffdcfa30257a81cad1e8b1537ecf2f4ffaef98303fbe` |
+| `validacion/validacion_RF.json` | 910 | `68297c757e875a954922e1fa6a2b99dc6159deb106f820be43faabd3dc3217ac` |

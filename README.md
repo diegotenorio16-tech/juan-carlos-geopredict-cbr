@@ -22,32 +22,32 @@ Software de acompañamiento del manuscrito sobre la predicción del CBR de subra
 - **Las coordenadas no entran al modelo.** El mapa y la litología (INGEMMET) son informativos; el modelo usa las seis variables, el índice de grupo, el SUCS agrupado y la región.
 - **No detecta suelos de CBR muy bajo (S0).** Ver cifras.
 - **El CBR predicho no reemplaza el ensayo.** Tampoco verifica abrasión, equivalente de arena, sales ni durabilidad.
-- El CBR al 100 % se entrenó solo con calicatas de subrasante (101 proyectos, 1460 ensayos): su aplicación a material de cantera está fuera del dominio de entrenamiento y es orientativa.
+- El CBR al 100 % se entrenó solo con calicatas de subrasante (93 proyectos, 1379 ensayos): su aplicación a material de cantera está fuera del dominio de entrenamiento y es orientativa.
 
 ## Cifras medidas (modelo de los autores)
 
 El modelo que usa el software es un **Random Forest** (`RandomForestRegressor`, scikit-learn): 241 árboles, profundidad máxima 16, mínimo de 5 ensayos por hoja y 30 % de las variables por división, con un solo hilo guardado en el modelo. Son valores agregados de las corridas del protocolo de comparación; la combinación agregada no se evaluó como tal.
 
-El modelo se entrena con la base del artículo (2370 ensayos, 249 proyectos). Cifras con validación dejando fuera un proyecto completo por vez (LOGO, 249 pliegues), medidas el 22-dic-2026 con ese modelo (origen: `validacion/validacion_RF.json` y `validacion/aciertos_por_categoria_95.csv`, del entrenamiento del 22-dic-2026). Los hiperparámetros se eligieron con todas las corridas del protocolo de comparación, de modo que esta validación **no es anidada** y puede ser algo optimista:
+El modelo se entrena con la base limpia del artículo (2319 ensayos, 246 proyectos). Cifras con validación dejando fuera un proyecto completo por vez (LOGO, 246 pliegues), medidas el 25-dic-2026 con ese modelo, un único ajuste con semilla 42 y sin búsqueda de hiperparámetros (origen: `validacion/validacion_RF.json` y los demás archivos de `validacion/`, del reajuste del 25-dic-2026; ver `MODELO_REAJUSTADO_2026-12-25.md`). Los hiperparámetros se eligieron con todas las corridas del protocolo de comparación y cada pliegue entrena con todos los proyectos menos uno, de modo que esta validación **no es anidada**, no es comparable con la validación anidada del protocolo común del artículo y puede ser algo optimista:
 
 | Medida | Valor |
 |---|---|
-| Base de entrenamiento (ensayos y proyectos) | 2370 ensayos, 249 proyectos (la del artículo) |
-| R² | 0,559 (IC 95 % por expediente: 0,447 a 0,631) |
-| MAE | 6,76 puntos de CBR (RMSE 9,65) |
-| Ensayos con CBR < 3 % (S0) predichos con CBR < 3 % | 0 de 44 |
-| Ensayos con CBR < 6 % (S0 + S1) predichos con CBR ≥ 6 % | 264 de 346 |
-| Ensayos S1 asignados a S1 | 61 de 302 |
-| Acierto de categoría S0 a S5 | 46,1 % (1093 de 2370); 90,3 % a lo sumo una categoría de diferencia |
+| Base de entrenamiento (ensayos y proyectos) | 2319 ensayos, 246 proyectos (la base limpia del artículo) |
+| R² | 0,582 (IC 95 % por expediente: 0,472 a 0,653) |
+| MAE | 6,59 puntos de CBR (RMSE 9,34) |
+| Ensayos con CBR < 3 % (S0) predichos con CBR < 3 % | 0 de 41 |
+| Ensayos con CBR < 6 % (S0 + S1) predichos con CBR ≥ 6 % | 250 de 330 |
+| Ensayos S1 asignados a S1 | 61 de 289 |
+| Acierto de categoría S0 a S5 | 47,3 % (1097 de 2319); 91,2 % a lo sumo una categoría de diferencia |
 
-**Base de entrenamiento:** el modelo titular se entrena con la base del artículo (2370 ensayos, 249 proyectos), decisión de los autores del 22-dic-2026; se indica con la variable de entorno `GEOPREDICT_BASE_CSV`. El modelo se entrenó con ella el 22-dic-2026 y las cifras de la tabla son de ese modelo. El programa anterior (Gradient Boosting) se entrenó con una base de 2383 ensayos; sus cifras no se reproducen aquí porque corresponden a otro modelo, otra base y otro esquema de validación.
+**Base de entrenamiento:** el modelo titular se entrena con la base limpia del artículo (2319 ensayos, 246 proyectos); se indica con la variable de entorno `GEOPREDICT_BASE_CSV`. El modelo se reajustó con ella el 25-dic-2026 y las cifras de la tabla son de ese modelo. El modelo del 22-dic-2026 se había entrenado con una base de 2370 ensayos y 249 proyectos (R² 0,559 con el mismo esquema de validación); no se debe mezclar con las cifras de arriba. El programa anterior (Gradient Boosting) se entrenó con una base de 2383 ensayos; sus cifras no se reproducen aquí porque corresponden a otro modelo, otra base y otro esquema de validación.
 
-Estas cifras saldrán de la base completa, que no se publica; con el ejemplo sintético no se reproducen y cualquier R² calculado sobre él carece de significado. Con Random Forest ningún ensayo de CBR < 3 % se predijo por debajo de 3 % (0 de 44), de modo que el aviso «sin desempeño demostrado por debajo de 3 %» se mantiene.
+Estas cifras saldrán de la base completa, que no se publica; con el ejemplo sintético no se reproducen y cualquier R² calculado sobre él carece de significado. Con Random Forest ningún ensayo de CBR < 3 % se predijo por debajo de 3 % (0 de 41), de modo que el aviso «sin desempeño demostrado por debajo de 3 %» se mantiene.
 
 ## Filas de procedencia dudosa (declaradas)
 
-- **40 filas de resúmenes de calicatas antiguos.** La base de entrenamiento incluye 40 filas que provienen de resúmenes de calicatas de laboratorio de versiones antiguas de la base y que ya estaban en el entrenamiento previo; los autores decidieron mantenerlas (22-dic-2026). En ellas, 34 de los 40 valores de CBR al 100 % son múltiplos enteros de un mismo número y, en uno de los expedientes, varias calicatas repiten humedad óptima, densidad y CBR. Su procedencia no pudo contrastarse con hojas de laboratorio. No se midió el efecto de entrenar sin ellas.
-- **16 filas coincidentes con hojas de laboratorio revisadas aparte.** Ver `LIMITACIONES_CONOCIDAS.md`.
+- **40 filas de resúmenes de calicatas antiguos (retiradas).** La base de 2370 ensayos del 22-dic-2026 incluía 40 filas de resúmenes de calicatas de laboratorio de versiones antiguas de la base; en ellas, 34 de los 40 valores de CBR al 100 % eran múltiplos enteros de un mismo número y su procedencia no pudo contrastarse con hojas de laboratorio. Esas 40 filas se retiraron de la base limpia del 25-dic-2026 (junto con 8 filas inconsistentes no verificables y 3 filas cuyo CBR se había calculado con la densidad del molde: 51 filas en total, de 2370 a 2319), y el modelo se reajustó sin ellas.
+- **Filas coincidentes con hojas de laboratorio revisadas aparte** (16 en la base de 2370 ensayos; 13 en la de 2319). Ver `LIMITACIONES_CONOCIDAS.md`.
 
 ## Disponibilidad
 

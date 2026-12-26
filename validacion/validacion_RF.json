@@ -1,33 +1,33 @@
 {
  "95_reproduce_prediccion_del_entrenamiento_max_abs_dif": 0.0,
  "95_metricas": {
-  "R2": 0.5591829632635679,
-  "RMSE": 9.651425488904819,
-  "MAE": 6.762578500813929
+  "R2": 0.5824986391614493,
+  "RMSE": 9.34413526491423,
+  "MAE": 6.589460191424144
  },
- "n": 2370,
- "expedientes": 249,
- "95_S0_n_real": 44,
+ "n": 2319,
+ "expedientes": 246,
+ "95_S0_n_real": 41,
  "95_S0_predichos_S0": 0,
  "95_S0_predichos_<3_total": 0,
- "95_S0_real_predichos_<6": 21,
- "95_CBRmenor6_n": 346,
- "95_CBRmenor6_predichos_>=6": 264,
- "95_CBRmenor6_predichos_<6": 82,
- "95_S1_n": 302,
+ "95_S0_real_predichos_<6": 19,
+ "95_CBRmenor6_n": 330,
+ "95_CBRmenor6_predichos_>=6": 250,
+ "95_CBRmenor6_predichos_<6": 80,
+ "95_S1_n": 289,
  "95_S1_asignados_S1": 61,
- "95_acierto_categoria_global": 0.4611814345991561,
- "95_acierto_categoria_global_n": 1093,
- "95_acierto_dentro_de_una_categoria": 0.9025316455696203,
- "95_mediana_error_abs": 4.684725103078984,
- "95_mediana_error_abs_CBR>=30": 10.439230380140764,
- "100_n": 1460,
- "100_expedientes": 101,
+ "95_acierto_categoria_global": 0.4730487278999569,
+ "95_acierto_categoria_global_n": 1097,
+ "95_acierto_dentro_de_una_categoria": 0.9115998275118585,
+ "95_mediana_error_abs": 4.430084010068114,
+ "95_mediana_error_abs_CBR>=30": 10.351863614470929,
+ "100_n": 1379,
+ "100_expedientes": 93,
  "100_metricas": {
-  "R2": 0.5753927832912937,
-  "RMSE": 14.353052678528023,
-  "MAE": 9.961914661105272
+  "R2": 0.6073752725405572,
+  "RMSE": 13.905231871480147,
+  "MAE": 9.780568735909942
  },
- "100_CBRmenor6_n": 121,
- "100_CBRmenor6_predichos_>=6": 121
+ "100_CBRmenor6_n": 117,
+ "100_CBRmenor6_predichos_>=6": 117
 }

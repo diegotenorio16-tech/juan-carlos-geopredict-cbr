@@ -4,6 +4,8 @@ Los ensayos con los que se entrenó y validó el modelo provienen de estudios de
 
 **Alcance.** 282 fuentes, 88 documentos, 262 grupos de validación (proyectos), 2383 ensayos (modelo) y 2370 ensayos (P_principal, 249 grupos). «Fuente» es la unidad del maestro (columna `Fuente`): una tesis puede reunir muchas fuentes (un proyecto cada una) y un expediente suele ser una sola. «Grupo de validación» es la unidad de la validación por proyecto completo. «Documento» es el archivo del que se tomaron los datos.
 
+**Nota del 25-dic-2026 sobre la base del modelo.** Esta tabla describe la base del 22-dic-2026 (2383 ensayos del modelo y 2370 de P_principal). El modelo del programa se reajustó el 25-dic-2026 con la base limpia de 2319 ensayos y 246 grupos de validación, que es P_principal sin 51 filas (40 de resúmenes de calicatas antiguos, 8 inconsistentes no verificables y 3 con el CBR calculado con la densidad del molde). La tabla no se regeneró para esa base: los números de ensayos, de grupos y de fuentes de las filas son, por tanto, cotas superiores de lo que contiene la base de 2319 y los totales de 2383 y 2370 no aplican a ella. En la declaración de limitaciones de más abajo, las 40 filas antiguas ya no forman parte de la base del modelo y quedan 13 de las 16 filas coincidentes.
+
 ## Cómo se presenta la tabla
 
 - **Fuentes con 4 ensayos o más** (146 fuentes): una fila por fuente, con código S###, región o corredor, tipo de documento, rango de años y número de ensayos.

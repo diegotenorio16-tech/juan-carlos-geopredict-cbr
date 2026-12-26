@@ -26,7 +26,7 @@ PARAMS_OFICIALES = {"subsample": 0.8, "n_estimators": 300, "min_samples_leaf": 1
 # Random Forest, modelo titular del software (cambio de Gradient Boosting a RF, 22-dic-2026).
 # Valores agregados de las 50 corridas del protocolo igual (10 semillas x 5 pliegues):
 # n_estimators, max_depth y min_samples_leaf = mediana; max_features = moda (0,30, piso del espacio de busqueda).
-# La combinacion agregada NO se evaluo junta como tal. Cifras de desempeno medidas el 22-dic-2026 con la base del articulo (2370/249): ver
+# La combinacion agregada NO se evaluo junta como tal. Cifras de desempeno medidas el 25-dic-2026 con la base limpia del articulo (2319/246): ver
 # README.md y validacion/validacion_RF.json; la validacion no es anidada.
 PARAMS_RF = {"n_estimators": 241, "max_depth": 16, "min_samples_leaf": 5, "max_features": 0.3}
 
